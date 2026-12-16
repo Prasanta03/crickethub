@@ -29,7 +29,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      database: 'prisma-sqlite',
+      database: 'prisma-mysql',
       sseClients: getSseClientCount(),
       timestamp: new Date().toISOString(),
     });

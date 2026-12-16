@@ -50,9 +50,20 @@ function authHeaders(extra?: HeadersInit): HeadersInit {
 }
 
 async function parseJson<T>(res: Response): Promise<T> {
-  const data = (await res.json()) as T & { error?: string };
+  const text = await res.text();
+  let data: (T & { error?: string }) | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text) as T & { error?: string };
+    } catch {
+      throw new Error(`Unexpected server response (HTTP ${res.status}). Is the backend running?`);
+    }
+  }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new Error(data?.error || `Server unavailable or request failed (HTTP ${res.status})`);
+  }
+  if (!data) {
+    throw new Error(`Empty response from server (HTTP ${res.status})`);
   }
   return data;
 }

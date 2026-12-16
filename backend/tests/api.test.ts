@@ -48,7 +48,7 @@ describe('CricArena API', () => {
     assert.equal(res.status, 200);
     const data = (await res.json()) as { ok: boolean; database: string };
     assert.equal(data.ok, true);
-    assert.equal(data.database, 'prisma-sqlite');
+    assert.equal(data.database, 'prisma-mysql');
   });
 
   it('blocks unauthenticated admin routes', async () => {
