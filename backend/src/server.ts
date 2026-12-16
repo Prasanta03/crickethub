@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { ENV } from './config/env.js';
-import { requireAdminAuth } from './middleware/auth.middleware.js';
+import { requireAdminAuth, requireAdminRoles } from './middleware/auth.middleware.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { adminAuthRouter } from './routes/adminAuth.routes.js';
 import { adminEntitiesRouter } from './routes/adminEntities.routes.js';
@@ -33,8 +33,8 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/stream', streamRouter);
 app.use('/api/admin/auth', adminAuthRouter);
-app.use('/api/admin/users', requireAdminAuth, adminUsersRouter);
-app.use('/api/admin/matches', requireAdminAuth, adminMatchesRouter);
+app.use('/api/admin/users', requireAdminAuth, requireAdminRoles('League Director'), adminUsersRouter);
+app.use('/api/admin/matches', requireAdminAuth, requireAdminRoles('League Director', 'Tournament Admin', 'Scorer'), adminMatchesRouter);
 app.use('/api/admin', requireAdminAuth, adminEntitiesRouter);
 app.use('/api/admin', requireAdminAuth, adminRouter);
 app.use('/api/public', publicRouter);

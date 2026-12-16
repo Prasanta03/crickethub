@@ -92,3 +92,27 @@ export async function updateUserPrefs(
   });
   return mapUserRow(updated);
 }
+
+const otpStore = new Map<string, { code: string; expiresAt: number }>();
+
+export function sendUserOtp(phone: string): { expiresInSeconds: number; devOtp: string } {
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const expiresInSeconds = 300;
+  otpStore.set(phone.trim(), { code, expiresAt: Date.now() + expiresInSeconds * 1000 });
+  console.log(`[CricArena OTP] ${phone.trim()} -> ${code}`);
+  return { expiresInSeconds, devOtp: code };
+}
+
+export async function verifyUserOtp(
+  phone: string,
+  code: string,
+  initialPrefs?: Partial<UserPreferencesPayload>,
+): Promise<UserPreferencesPayload & { id: string }> {
+  const key = phone.trim();
+  const entry = otpStore.get(key);
+  if (!entry || entry.expiresAt < Date.now() || entry.code !== code.trim()) {
+    throw new Error('Invalid or expired OTP code');
+  }
+  otpStore.delete(key);
+  return signInUser(key, initialPrefs);
+}

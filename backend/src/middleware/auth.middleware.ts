@@ -40,3 +40,14 @@ export async function requireAdminAuth(
   req.adminUser = user;
   next();
 }
+
+export function requireAdminRoles(...allowedRoles: string[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    const role = req.adminUser?.role;
+    if (!role || !allowedRoles.includes(role)) {
+      res.status(403).json({ error: `Forbidden: requires ${allowedRoles.join(' or ')} role` });
+      return;
+    }
+    next();
+  };
+}

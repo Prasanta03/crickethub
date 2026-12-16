@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireAdminRoles } from '../middleware/auth.middleware.js';
 import { getAdminState, resetAllData, setAdminState, updateAdminMatch } from '../services/adminState.service.js';
 import { getPublicMatches } from '../services/publicMatch.service.js';
 import type { AdminPersistedState, MatchRecord } from '../types/index.js';
@@ -53,7 +54,7 @@ adminRouter.patch('/matches/:id', async (req, res) => {
   }
 });
 
-adminRouter.post('/reset', async (_req, res) => {
+adminRouter.post('/reset', requireAdminRoles('League Director'), async (_req, res) => {
   try {
     await resetAllData();
     broadcastSse('admin:reset', { ok: true });

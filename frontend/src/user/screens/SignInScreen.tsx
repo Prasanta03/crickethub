@@ -19,14 +19,35 @@ export const SignInScreen: React.FC = () => {
     return () => window.clearInterval(t);
   }, [step, secondsLeft]);
 
-  const handleSendOtp = () => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSendOtp = async () => {
     if (mobile.replace(/\D/g, '').length < 7) {
       setErrorMsg('Please enter a valid mobile number.');
       return;
     }
     setErrorMsg('');
-    setSecondsLeft(28);
-    setStep('otp');
+    setSubmitting(true);
+    const fullPhone = `${countryCode} ${mobile.trim()}`;
+    try {
+      const res = await fetch('/api/user/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhone }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { devOtp?: string };
+        if (data.devOtp && data.devOtp.length === 4) {
+          setOtp(data.devOtp.split(''));
+        }
+      }
+    } catch {
+      // Offline fallback keeps demo OTP
+    } finally {
+      setSubmitting(false);
+      setSecondsLeft(28);
+      setStep('otp');
+    }
   };
 
   const handleOtpChange = (index: number, val: string) => {
@@ -39,12 +60,31 @@ export const SignInScreen: React.FC = () => {
     }
   };
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     if (otp.some((d) => !d)) {
       setErrorMsg('Enter all 4 OTP digits.');
       return;
     }
-    signInWithPhone(`${countryCode} ${mobile.trim() || '98765 43210'}`);
+    setErrorMsg('');
+    setSubmitting(true);
+    const fullPhone = `${countryCode} ${mobile.trim() || '98765 43210'}`;
+    try {
+      const res = await fetch('/api/user/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: fullPhone, code: otp.join('') }),
+      });
+      if (res.status === 401) {
+        const errData = (await res.json()) as { error?: string };
+        setErrorMsg(errData.error || 'Invalid or expired OTP code.');
+        setSubmitting(false);
+        return;
+      }
+    } catch {
+      // Offline fallback
+    }
+    setSubmitting(false);
+    signInWithPhone(fullPhone);
     navigate({ screen: 'home' });
   };
 

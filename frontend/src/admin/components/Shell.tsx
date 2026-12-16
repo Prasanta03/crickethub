@@ -86,7 +86,7 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
       searchResults.matches.length >
     0;
 
-  const navItems: {
+  const allNavItems: {
     key: ShellProps['activeNav'];
     label: string;
     icon: string;
@@ -113,6 +113,15 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
     { key: 'users', label: 'Users', icon: 'manage_accounts', onClick: () => navigate({ page: 'users' }) },
     { key: 'settings', label: 'Settings', icon: 'settings', onClick: () => navigate({ page: 'settings' }) },
   ];
+
+  const navItems = allNavItems.filter((item) => {
+    const role = currentUser?.role ?? 'League Director';
+    if (item.key === 'users') return role === 'League Director';
+    if (role === 'Scorer') {
+      return item.key === 'dashboard' || item.key === 'live-scoring' || item.key === 'settings';
+    }
+    return true;
+  });
 
   const displayedTournament = tournamentLabelOverride ?? selectedTournamentScope;
 
