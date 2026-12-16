@@ -12,10 +12,41 @@ import {
 
 type RouteState = UserRouteState;
 
+export interface PublicTournamentSummary {
+  id: string;
+  name: string;
+  format: string;
+  oversPerSide: number;
+  status: string;
+  dateRange: string;
+  matchesPlayed: number;
+  totalMatches: number;
+}
+
+export interface PublicTeamSummary {
+  id: string;
+  shortCode: string;
+  name: string;
+  captain: string;
+  homeGround: string;
+  tournamentId: string;
+  tournamentName: string;
+  groupName: string;
+  squadCount: number;
+}
+
+export interface PublicLeaderboards {
+  orangeCap: { playerId: string; name: string; runs: number; balls: number; fours: number; sixes: number }[];
+  purpleCap: { playerId: string; name: string; wickets: number; runs: number; oversBalls: number }[];
+}
+
 interface AppContextValue {
   route: RouteState;
   history: RouteState[];
   matches: Match[];
+  liveTournaments: PublicTournamentSummary[];
+  liveTeams: PublicTeamSummary[];
+  liveLeaderboards: PublicLeaderboards;
   notifications: NotificationItem[];
   unreadCount: number;
   prefs: UserPreferences;
@@ -94,6 +125,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [history, setHistory] = useState<RouteState[]>([]);
   const [matches, setMatches] = useState<Match[]>(INITIAL_MATCHES);
+  const [liveTournaments, setLiveTournaments] = useState<PublicTournamentSummary[]>([]);
+  const [liveTeams, setLiveTeams] = useState<PublicTeamSummary[]>([]);
+  const [liveLeaderboards, setLiveLeaderboards] = useState<PublicLeaderboards>({
+    orangeCap: [],
+    purpleCap: [],
+  });
 
   useEffect(() => {
     const handlePopState = () => {
@@ -152,6 +189,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     let active = true;
+    const refreshDirectory = async () => {
+      try {
+        const [tRes, tmRes, lbRes] = await Promise.all([
+          fetch('/api/public/tournaments'),
+          fetch('/api/public/teams'),
+          fetch('/api/public/leaderboards'),
+        ]);
+        if (!active) return;
+        if (tRes.ok) {
+          const td = (await tRes.json()) as { tournaments?: PublicTournamentSummary[] };
+          if (Array.isArray(td.tournaments)) setLiveTournaments(td.tournaments);
+        }
+        if (tmRes.ok) {
+          const tmd = (await tmRes.json()) as { teams?: PublicTeamSummary[] };
+          if (Array.isArray(tmd.teams)) setLiveTeams(tmd.teams);
+        }
+        if (lbRes.ok) {
+          const lbd = (await lbRes.json()) as Partial<PublicLeaderboards>;
+          setLiveLeaderboards({
+            orangeCap: Array.isArray(lbd.orangeCap) ? lbd.orangeCap : [],
+            purpleCap: Array.isArray(lbd.purpleCap) ? lbd.purpleCap : [],
+          });
+        }
+      } catch {
+        // Backend offline
+      }
+    };
+
     (async () => {
       try {
         const res = await fetch('/api/public/matches');
@@ -176,6 +241,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {
         // Backend offline: continue using local INITIAL_MATCHES
       }
+      await refreshDirectory();
     })();
 
     let eventSource: EventSource | null = null;
@@ -187,6 +253,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (Array.isArray(updated) && updated.length > 0) {
             setMatches(updated);
           }
+          void refreshDirectory();
         } catch {
           // Ignore malformed SSE payload
         }
@@ -484,6 +551,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         route,
         history,
         matches,
+        liveTournaments,
+        liveTeams,
+        liveLeaderboards,
         notifications,
         unreadCount,
         prefs,
