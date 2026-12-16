@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { INITIAL_MATCHES, INITIAL_NOTIFICATIONS } from '../data/cricketData';
+import { pathToUserRoute, userRouteToPath, type UserRouteState } from '../routes';
 import {
   LanguageCode,
   Match,
@@ -9,14 +10,7 @@ import {
   UserPreferences,
 } from '../types/cricket';
 
-interface RouteState {
-  screen: ScreenId;
-  matchId: string;
-  matchTab: MatchCentreTab;
-  tournamentId: string;
-  teamId: string;
-  playerId: string;
-}
+type RouteState = UserRouteState;
 
 interface AppContextValue {
   route: RouteState;
@@ -95,9 +89,20 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [prefs, setPrefs] = useState<UserPreferences>(loadPrefs);
-  const [route, setRoute] = useState<RouteState>(DEFAULT_ROUTE);
+  const [route, setRoute] = useState<RouteState>(() =>
+    pathToUserRoute(window.location.pathname, window.location.search),
+  );
   const [history, setHistory] = useState<RouteState[]>([]);
   const [matches, setMatches] = useState<Match[]>(INITIAL_MATCHES);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (window.location.pathname.startsWith('/admin')) return;
+      setRoute(pathToUserRoute(window.location.pathname, window.location.search));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     try {
@@ -207,10 +212,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const navigate = (next: Partial<RouteState> & { screen: ScreenId }) => {
     setHistory((prev) => [...prev.slice(-15), route]);
-    setRoute((prev) => ({
-      ...prev,
+    const merged: RouteState = {
+      ...route,
       ...next,
-    }));
+    };
+    setRoute(merged);
+    const targetPath = userRouteToPath(merged);
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    if (currentPath !== targetPath && !window.location.pathname.startsWith('/admin')) {
+      window.history.pushState({}, '', targetPath);
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -219,6 +230,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const previous = history[history.length - 1];
       setHistory((prev) => prev.slice(0, -1));
       setRoute(previous);
+      const targetPath = userRouteToPath(previous);
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      if (currentPath !== targetPath && !window.location.pathname.startsWith('/admin')) {
+        window.history.pushState({}, '', targetPath);
+      }
       window.scrollTo({ top: 0, behavior: 'auto' });
     } else {
       navigate({ screen: 'matches' });

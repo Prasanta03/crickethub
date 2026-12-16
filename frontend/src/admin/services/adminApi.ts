@@ -122,4 +122,105 @@ export const adminApi = {
     });
     await parseJson(res);
   },
+
+  async patchMatch<T>(matchId: string, match: T): Promise<void> {
+    const res = await fetch(`/api/admin/matches/${encodeURIComponent(matchId)}`, {
+      method: 'PATCH',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(match),
+    });
+    await parseJson(res);
+  },
+
+  async recordBall(
+    matchId: string,
+    ball: {
+      runs: number;
+      isWicket?: boolean;
+      isWide?: boolean;
+      isNoBall?: boolean;
+      isBye?: boolean;
+      isLegBye?: boolean;
+      dismissalText?: string;
+      batterOutId?: string;
+      newBatterId?: string;
+      label?: string;
+    },
+  ): Promise<void> {
+    const res = await fetch(`/api/admin/matches/${encodeURIComponent(matchId)}/ball`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(ball),
+    });
+    await parseJson(res);
+  },
+
+  async undoBall(matchId: string): Promise<void> {
+    const res = await fetch(`/api/admin/matches/${encodeURIComponent(matchId)}/undo`, {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    await parseJson(res);
+  },
+
+  async upsertTournament<T>(id: string, tournament: T): Promise<void> {
+    const res = await fetch(`/api/admin/tournaments/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(tournament),
+    });
+    await parseJson(res);
+  },
+
+  async deleteTournament(id: string): Promise<void> {
+    const res = await fetch(`/api/admin/tournaments/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    await parseJson(res);
+  },
+
+  async upsertTeam<T>(id: string, team: T): Promise<void> {
+    const res = await fetch(`/api/admin/teams/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(team),
+    });
+    await parseJson(res);
+  },
+
+  async upsertPlayer<T>(id: string, player: T): Promise<void> {
+    const res = await fetch(`/api/admin/players/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(player),
+    });
+    await parseJson(res);
+  },
+
+  async deletePlayer(id: string): Promise<void> {
+    const res = await fetch(`/api/admin/players/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    await parseJson(res);
+  },
+
+  async patchGround(id: string, patch: { enabled?: boolean; availability?: string }): Promise<void> {
+    const res = await fetch(`/api/admin/grounds/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(patch),
+    });
+    await parseJson(res);
+  },
+
+  async patchFixture(id: string, patch: Record<string, string>): Promise<void> {
+    const res = await fetch(`/api/admin/fixtures/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(patch),
+    });
+    await parseJson(res);
+  },
 };
