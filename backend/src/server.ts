@@ -32,7 +32,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/stream', streamRouter);
 app.use('/api/admin/auth', adminAuthRouter);
 app.use('/api/admin/users', requireAdminAuth, adminUsersRouter);
-app.use('/api/admin', adminRouter);
+app.use('/api/admin', requireAdminAuth, adminRouter);
 app.use('/api/public', publicRouter);
 app.use('/api/user', userRouter);
 

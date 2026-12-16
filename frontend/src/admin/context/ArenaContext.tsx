@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { pathToRoute, routeToPath } from '../routes';
 import {
   adminApi,
   type AdminUserRow,
@@ -106,31 +107,54 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(loadInitialState);
   const [currentUser, setCurrentUser] = useState<AdminUserRow | null>(null);
   const [route, setRoute] = useState<RouteView>(() =>
-    getAdminToken() ? { page: 'dashboard' } : { page: 'login' },
+    pathToRoute(window.location.pathname, window.location.search, Boolean(getAdminToken())),
   );
   const [globalSearch, setGlobalSearch] = useState('');
   const hasHydratedRef = useRef(false);
   const skipNextSyncRef = useRef(false);
 
   useEffect(() => {
+    const canonical = routeToPath(route);
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (window.location.pathname.startsWith('/admin') && current !== canonical) {
+      window.history.replaceState({}, '', canonical);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (!window.location.pathname.startsWith('/admin')) return;
+      setRoute(pathToRoute(window.location.pathname, window.location.search, Boolean(getAdminToken())));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     (async () => {
       const token = getAdminToken();
-      if (token) {
-        try {
-          const user = await adminApi.me();
-          if (active) {
-            setCurrentUser(user);
-            setState((prev) => ({ ...prev, isAuthenticated: true }));
-          }
-        } catch {
-          clearAdminToken();
-          if (active) {
-            setCurrentUser(null);
-            setState((prev) => ({ ...prev, isAuthenticated: false }));
-            setRoute({ page: 'login' });
-          }
+      if (!token) {
+        if (active) hasHydratedRef.current = true;
+        return;
+      }
+
+      try {
+        const user = await adminApi.me();
+        if (active) {
+          setCurrentUser(user);
+          setState((prev) => ({ ...prev, isAuthenticated: true }));
         }
+      } catch {
+        clearAdminToken();
+        if (active) {
+          setCurrentUser(null);
+          setState((prev) => ({ ...prev, isAuthenticated: false }));
+          setRoute({ page: 'login' });
+          window.history.replaceState({}, '', '/admin/login');
+          hasHydratedRef.current = true;
+        }
+        return;
       }
 
       try {
@@ -164,7 +188,7 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
       // ignore storage quota errors
     }
 
-    if (!hasHydratedRef.current) return;
+    if (!hasHydratedRef.current || !state.isAuthenticated || !getAdminToken()) return;
     if (skipNextSyncRef.current) {
       skipNextSyncRef.current = false;
       return;
@@ -181,6 +205,11 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
 
   const navigate = (next: RouteView) => {
     setRoute(next);
+    const targetPath = routeToPath(next);
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    if (currentPath !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -188,7 +217,17 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
     const { token, user } = await adminApi.login(email, password);
     setAdminToken(token, rememberMe);
     setCurrentUser(user);
-    setState((prev) => ({ ...prev, isAuthenticated: true }));
+    try {
+      const data = await adminApi.fetchState<PersistedState>();
+      if (data.initialized && data.state) {
+        skipNextSyncRef.current = true;
+        setState({ ...defaultPersistedState, ...data.state, isAuthenticated: true });
+      } else {
+        setState((prev) => ({ ...prev, isAuthenticated: true }));
+      }
+    } catch {
+      setState((prev) => ({ ...prev, isAuthenticated: true }));
+    }
     navigate({ page: 'dashboard' });
   };
 
