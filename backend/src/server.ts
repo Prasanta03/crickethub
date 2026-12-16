@@ -1,45 +1,7 @@
-import cors from 'cors';
-import express from 'express';
+import { createApp } from './app.js';
 import { ENV } from './config/env.js';
-import { requireAdminAuth, requireAdminRoles } from './middleware/auth.middleware.js';
-import { adminRouter } from './routes/admin.routes.js';
-import { adminAuthRouter } from './routes/adminAuth.routes.js';
-import { adminEntitiesRouter } from './routes/adminEntities.routes.js';
-import { adminMatchesRouter } from './routes/adminMatches.routes.js';
-import { adminUsersRouter } from './routes/adminUsers.routes.js';
-import { publicRouter } from './routes/public.routes.js';
-import { streamRouter } from './routes/stream.routes.js';
-import { userRouter } from './routes/user.routes.js';
-import { getSseClientCount } from './utils/sse.js';
 
-const app = express();
-
-app.use(
-  cors({
-    origin: ENV.corsOrigins,
-    credentials: true,
-  }),
-);
-app.use(express.json({ limit: '5mb' }));
-
-app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    database: 'prisma-sqlite',
-    sseClients: getSseClientCount(),
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.use('/api/stream', streamRouter);
-app.use('/api/admin/auth', adminAuthRouter);
-app.use('/api/admin/users', requireAdminAuth, requireAdminRoles('League Director'), adminUsersRouter);
-app.use('/api/admin/matches', requireAdminAuth, requireAdminRoles('League Director', 'Tournament Admin', 'Scorer'), adminMatchesRouter);
-app.use('/api/admin', requireAdminAuth, adminEntitiesRouter);
-app.use('/api/admin', requireAdminAuth, adminRouter);
-app.use('/api/public', publicRouter);
-app.use('/api/user', userRouter);
-
+const app = createApp();
 app.listen(ENV.port, () => {
   console.log(`CricArena backend listening on http://localhost:${ENV.port}`);
 });
