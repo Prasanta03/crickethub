@@ -1,0 +1,6 @@
+{
+  "name": "CricArena",
+  "description": "Live local cricket scores, ball-by-ball commentary, tournament tables, and player leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
