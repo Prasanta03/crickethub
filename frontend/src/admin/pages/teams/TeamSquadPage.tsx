@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Shell } from '../components/Shell';
-import { Icon } from '../components/Icon';
-import { PlayerAvatar } from '../components/PlayerAvatar';
-import { useArena } from '../context/ArenaContext';
-import { BattingStyle, Player, PlayerRole } from '../types';
+import { Shell } from '../../components/Shell';
+import { Icon } from '../../components/Icon';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { useArena } from '../../context/ArenaContext';
+import { BattingStyle, Player, PlayerRole } from '../../types';
 
 interface TeamSquadPageProps {
   teamId: string;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Icon } from '../components/Icon';
-import { CRICKET_GROUND_BG_URL } from '../data/initialData';
-import { useArena } from '../context/ArenaContext';
+import { Icon } from '../../components/Icon';
+import { CRICKET_GROUND_BG_URL } from '../../data/initialData';
+import { useArena } from '../../context/ArenaContext';
 
 export function LoginPage() {
   const { login } = useArena();

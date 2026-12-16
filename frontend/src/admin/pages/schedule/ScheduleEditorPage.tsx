@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Shell } from '../components/Shell';
-import { Icon } from '../components/Icon';
-import { useArena } from '../context/ArenaContext';
-import { ScheduledFixture } from '../types';
+import { Shell } from '../../components/Shell';
+import { Icon } from '../../components/Icon';
+import { useArena } from '../../context/ArenaContext';
+import { ScheduledFixture } from '../../types';
 
 interface ScheduleEditorPageProps {
   tournamentId: string;

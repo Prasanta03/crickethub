@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Icon } from '../components/Icon';
-import { useArena } from '../context/ArenaContext';
-import { BallEvent, BatterStats, BowlerStats, MatchRecord } from '../types';
+import { Icon } from '../../components/Icon';
+import { useArena } from '../../context/ArenaContext';
+import { BallEvent, BatterStats, BowlerStats, MatchRecord } from '../../types';
 
 interface LiveScoringPageProps {
   matchId: string;

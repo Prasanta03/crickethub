@@ -5,7 +5,7 @@ import { navigateAppMode } from '../../navigation';
 
 interface ShellProps {
   children: React.ReactNode;
-  activeNav: 'dashboard' | 'tournaments' | 'teams' | 'players' | 'schedule' | 'live-scoring' | 'settings';
+  activeNav: 'dashboard' | 'tournaments' | 'teams' | 'players' | 'schedule' | 'live-scoring' | 'users' | 'settings';
   tournamentLabelOverride?: string;
 }
 
@@ -100,6 +100,7 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
       badge: liveMatchesCount,
       onClick: () => navigate({ page: 'live-scoring', matchId: firstLiveMatch?.id ?? 'c-208' }),
     },
+    { key: 'users', label: 'Users', icon: 'manage_accounts', onClick: () => navigate({ page: 'users' }) },
     { key: 'settings', label: 'Settings', icon: 'settings', onClick: () => navigate({ page: 'settings' }) },
   ];
 

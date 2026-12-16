@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Tournament {
+  id                String   @id
+  name              String
+  format            String
+  oversPerSide      Int
+  status            String
+  dateRange         String
+  startDate         String
+  endDate           String
+  maxTeams          Int
+  matchesPlayed     Int      @default(0)
+  totalMatches      Int      @default(0)
+  icon              String
+  accentClass       String
+  groundsJson       String
+  rosterDeadline    String
+  maxSquadSize      Int
+  scheduleGenerated Boolean  @default(false)
+  schedulePublished Boolean  @default(false)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Team {
+  id             String   @id
+  name           String
+  code           String
+  colorClass     String
+  tournamentId   String
+  homeGround     String
+  managerContact String
+  groupName      String
+  squadMax       Int
+  squadTarget    Int?
+  statusOverride String?
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Player {
+  id            String   @id
+  name          String
+  jersey        Int
+  role          String
+  battingStyle  String
+  bowlingStyle  String
+  teamId        String
+  isCaptain     Boolean  @default(false)
+  isViceCaptain Boolean  @default(false)
+  avatarUrl     String?
+  avg           Float?
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Ground {
+  id                     String   @id
+  name                   String
+  pitches                String
+  availability           String
+  availabilityBadgeClass String
+  enabled                Boolean  @default(true)
+  sortOrder              Int      @default(0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model ScheduledFixture {
+  id           String   @id
+  matchCode    String
+  tournamentId String
+  stage        String
+  teamAId      String?
+  teamBId      String?
+  title        String
+  date         String
+  dateLabel    String
+  timeSlot     String
+  ground       String
+  umpires      String
+  scorer       String
+  status       String
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model MatchRecord {
+  id             String   @id
+  matchNumber    String
+  tournamentId   String
+  tournamentName String
+  teamAId        String
+  teamBId        String
+  teamAName      String
+  teamACode      String
+  teamBName      String
+  teamBCode      String
+  ground         String
+  scheduledTime  String
+  status         String
+  oversLimit     Int
+  currentInnings Int      @default(1)
+  tossWinner     String?
+  tossDecision   String?
+  innings1Json   String
+  innings2Json   String
+  resultJson     String?
+  summaryNote    String
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model PublicMatch {
+  id             String   @id
+  tournamentId   String
+  status         String
+  shortTitle     String
+  payloadJson    String
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@index([tournamentId])
+}
+
+model AdminConfig {
+  id                      String   @id @default("singleton")
+  initialized             Boolean  @default(false)
+  selectedTournamentScope String   @default("All Active Tournaments")
+  isAuthenticated         Boolean  @default(true)
+  scheduleConfigJson      String
+  updatedAt               DateTime @updatedAt
+}
+
+model User {
+  id                        String   @id @default(cuid())
+  phone                     String   @unique
+  darkMode                  Boolean  @default(false)
+  language                  String   @default("en")
+  followedTeamIdsJson       String   @default("[]")
+  followedTournamentIdsJson String   @default("[]")
+  notificationsJson         String   @default("{\"matchStart\":true,\"tossUpdates\":true,\"wicketsMilestones\":true,\"finalResults\":true}")
+  recentSearchesJson        String   @default("[]")
+  readNotificationIdsJson   String   @default("[]")
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  role         String   @default("Scorer")
+  status       String   @default("Active")
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

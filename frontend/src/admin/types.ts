@@ -12,6 +12,7 @@ export type RouteView =
   | { page: 'live-scoring'; matchId: string }
   | { page: 'innings-break'; matchId: string }
   | { page: 'match-result'; matchId: string }
+  | { page: 'users' }
   | { page: 'settings' };
 
 export type TournamentTab = 'overview' | 'teams' | 'schedule' | 'points' | 'stats' | 'settings';

@@ -1,4 +1,4 @@
-import type { BallEvent, BatterStats, BowlerStats, MatchRecord, PublicMatch } from './types.js';
+import type { BallEvent, BatterStats, BowlerStats, MatchRecord, PublicMatch } from '../types/index.js';
 
 function formatOvers(legalBalls: number): string {
   const overs = Math.floor(legalBalls / 6);

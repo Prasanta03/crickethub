@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Shell } from '../components/Shell';
-import { Icon } from '../components/Icon';
-import { PlayerAvatar } from '../components/PlayerAvatar';
-import { useArena } from '../context/ArenaContext';
+import { Shell } from '../../components/Shell';
+import { Icon } from '../../components/Icon';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { useArena } from '../../context/ArenaContext';
 
 export function TeamsDirectoryPage() {
   const { teams, tournaments, players, navigate } = useArena();

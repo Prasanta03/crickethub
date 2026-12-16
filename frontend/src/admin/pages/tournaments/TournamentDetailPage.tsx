@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Shell } from '../components/Shell';
-import { Icon } from '../components/Icon';
-import { CreateTournamentModal } from '../components/CreateTournamentModal';
-import { useArena } from '../context/ArenaContext';
-import { Tournament, TournamentTab } from '../types';
+import { Shell } from '../../components/Shell';
+import { Icon } from '../../components/Icon';
+import { CreateTournamentModal } from '../../components/CreateTournamentModal';
+import { useArena } from '../../context/ArenaContext';
+import { Tournament, TournamentTab } from '../../types';
 
 interface TournamentDetailPageProps {
   tournamentId: string;

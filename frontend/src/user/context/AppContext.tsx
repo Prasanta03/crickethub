@@ -105,7 +105,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // Ignore storage quota errors
     }
+
+    if (!prefs.signedInPhone) return;
+    const phone = prefs.signedInPhone;
+    const timer = window.setTimeout(() => {
+      fetch(`/api/user/${encodeURIComponent(phone)}/prefs`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(prefs),
+      }).catch(() => {
+        // Ignore network errors when backend is offline
+      });
+    }, 200);
+
+    return () => window.clearTimeout(timer);
   }, [prefs]);
+
+  useEffect(() => {
+    if (!prefs.signedInPhone) return;
+    let active = true;
+    fetch(`/api/user/${encodeURIComponent(prefs.signedInPhone)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: Partial<UserPreferences> } | null) => {
+        if (!active || !data?.user) return;
+        setPrefs((prev) => ({
+          ...prev,
+          ...data.user,
+          notifications: {
+            ...prev.notifications,
+            ...(data.user?.notifications || {}),
+          },
+        }));
+      })
+      .catch(() => {
+        // Ignore network errors when backend is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -258,6 +296,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signInWithPhone = (phone: string) => {
     setPrefs((prev) => ({ ...prev, signedInPhone: phone }));
+    fetch('/api/user/signin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, prefs }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: Partial<UserPreferences> } | null) => {
+        if (!data?.user) return;
+        setPrefs((prev) => ({
+          ...prev,
+          ...data.user,
+          signedInPhone: phone,
+          notifications: {
+            ...prev.notifications,
+            ...(data.user?.notifications || {}),
+          },
+        }));
+      })
+      .catch(() => {
+        // Ignore network errors when backend is offline
+      });
   };
 
   const signOut = () => {

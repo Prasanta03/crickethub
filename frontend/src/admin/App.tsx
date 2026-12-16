@@ -5,18 +5,19 @@
 
 import React from 'react';
 import { ArenaProvider, useArena } from './context/ArenaContext';
-import { LoginPage } from './pages/LoginPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { TournamentsPage } from './pages/TournamentsPage';
-import { TournamentDetailPage } from './pages/TournamentDetailPage';
-import { TeamSquadPage } from './pages/TeamSquadPage';
-import { PlayersDirectoryPage, SettingsPage, TeamsDirectoryPage } from './pages/DirectoryPages';
-import { ScheduleConfigPage } from './pages/ScheduleConfigPage';
-import { ScheduleEditorPage } from './pages/ScheduleEditorPage';
-import { MatchSetupPage } from './pages/MatchSetupPage';
-import { LiveScoringPage } from './pages/LiveScoringPage';
-import { InningsBreakPage } from './pages/InningsBreakPage';
-import { MatchResultPage } from './pages/MatchResultPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { DashboardPage } from './pages/dashboard/DashboardPage';
+import { PlayersDirectoryPage, SettingsPage, TeamsDirectoryPage } from './pages/directory/DirectoryPages';
+import { InningsBreakPage } from './pages/matches/InningsBreakPage';
+import { LiveScoringPage } from './pages/matches/LiveScoringPage';
+import { MatchResultPage } from './pages/matches/MatchResultPage';
+import { MatchSetupPage } from './pages/matches/MatchSetupPage';
+import { ScheduleConfigPage } from './pages/schedule/ScheduleConfigPage';
+import { ScheduleEditorPage } from './pages/schedule/ScheduleEditorPage';
+import { TeamSquadPage } from './pages/teams/TeamSquadPage';
+import { TournamentDetailPage } from './pages/tournaments/TournamentDetailPage';
+import { TournamentsPage } from './pages/tournaments/TournamentsPage';
+import { AdminUsersPage } from './pages/users/AdminUsersPage';
 
 function ArenaRouter() {
   const { route, isAuthenticated } = useArena();
@@ -50,6 +51,8 @@ function ArenaRouter() {
       return <InningsBreakPage matchId={route.matchId} />;
     case 'match-result':
       return <MatchResultPage matchId={route.matchId} />;
+    case 'users':
+      return <AdminUsersPage />;
     case 'settings':
       return <SettingsPage />;
     default:

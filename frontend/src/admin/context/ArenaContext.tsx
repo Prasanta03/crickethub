@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { adminApi } from '../services/adminApi';
 import {
   Ground,
   MatchRecord,
@@ -105,19 +106,13 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     (async () => {
       try {
-        const res = await fetch('/api/admin/state');
-        if (!res.ok) throw new Error('Failed to load admin state');
-        const data = (await res.json()) as { initialized: boolean; state: PersistedState | null };
+        const data = await adminApi.fetchState<PersistedState>();
         if (!active) return;
         if (data.initialized && data.state) {
           skipNextSyncRef.current = true;
           setState({ ...defaultPersistedState, ...data.state });
         } else {
-          await fetch('/api/admin/state', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(state),
-          });
+          await adminApi.saveState(state);
         }
       } catch {
         // Backend offline: continue using localStorage fallback
@@ -144,11 +139,7 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
     }
 
     const timer = window.setTimeout(() => {
-      fetch('/api/admin/state', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state),
-      }).catch(() => {
+      adminApi.saveState(state).catch(() => {
         // Ignore network errors when backend is offline
       });
     }, 150);

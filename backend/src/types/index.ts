@@ -153,3 +153,29 @@ export interface PublicMatch {
   playingXI: { teamA: unknown[]; teamB: unknown[] };
   bench: { teamA: unknown[]; teamB: unknown[] };
 }
+
+export interface UserPreferencesPayload {
+  darkMode: boolean;
+  followedTeamIds: string[];
+  followedTournamentIds: string[];
+  notifications: {
+    matchStart: boolean;
+    tossUpdates: boolean;
+    wicketsMilestones: boolean;
+    finalResults: boolean;
+  };
+  language: string;
+  signedInPhone: string | null;
+  recentSearches: string[];
+  readNotificationIds: string[];
+}
+
+export interface AdminUserPublic {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
