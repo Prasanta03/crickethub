@@ -1,5 +1,11 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { adminApi } from '../services/adminApi';
+import {
+  adminApi,
+  type AdminUserRow,
+  clearAdminToken,
+  getAdminToken,
+  setAdminToken,
+} from '../services/adminApi';
 import {
   Ground,
   MatchRecord,
@@ -44,30 +50,33 @@ const defaultPersistedState: PersistedState = {
   fixtures: INITIAL_FIXTURES,
   scheduleConfig: INITIAL_SCHEDULE_CONFIG,
   selectedTournamentScope: 'All Active Tournaments',
-  isAuthenticated: true,
+  isAuthenticated: false,
 };
 
 function loadInitialState(): PersistedState {
+  const hasToken = Boolean(getAdminToken());
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultPersistedState;
+    if (!raw) return { ...defaultPersistedState, isAuthenticated: hasToken };
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     return {
       ...defaultPersistedState,
       ...parsed,
+      isAuthenticated: hasToken,
     };
   } catch {
-    return defaultPersistedState;
+    return { ...defaultPersistedState, isAuthenticated: hasToken };
   }
 }
 
 interface ArenaContextValue extends PersistedState {
+  currentUser: AdminUserRow | null;
   route: RouteView;
   navigate: (next: RouteView) => void;
   globalSearch: string;
   setGlobalSearch: (q: string) => void;
   setSelectedTournamentScope: (label: string) => void;
-  login: () => void;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   logout: () => void;
   createTournament: (input: {
     name: string;
@@ -95,8 +104,9 @@ const ArenaContext = createContext<ArenaContextValue | null>(null);
 
 export function ArenaProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(loadInitialState);
+  const [currentUser, setCurrentUser] = useState<AdminUserRow | null>(null);
   const [route, setRoute] = useState<RouteView>(() =>
-    state.isAuthenticated ? { page: 'dashboard' } : { page: 'login' },
+    getAdminToken() ? { page: 'dashboard' } : { page: 'login' },
   );
   const [globalSearch, setGlobalSearch] = useState('');
   const hasHydratedRef = useRef(false);
@@ -105,12 +115,34 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
+      const token = getAdminToken();
+      if (token) {
+        try {
+          const user = await adminApi.me();
+          if (active) {
+            setCurrentUser(user);
+            setState((prev) => ({ ...prev, isAuthenticated: true }));
+          }
+        } catch {
+          clearAdminToken();
+          if (active) {
+            setCurrentUser(null);
+            setState((prev) => ({ ...prev, isAuthenticated: false }));
+            setRoute({ page: 'login' });
+          }
+        }
+      }
+
       try {
         const data = await adminApi.fetchState<PersistedState>();
         if (!active) return;
         if (data.initialized && data.state) {
           skipNextSyncRef.current = true;
-          setState({ ...defaultPersistedState, ...data.state });
+          setState((prev) => ({
+            ...defaultPersistedState,
+            ...data.state,
+            isAuthenticated: prev.isAuthenticated,
+          }));
         } else {
           await adminApi.saveState(state);
         }
@@ -152,12 +184,17 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const login = () => {
+  const login = async (email: string, password: string, rememberMe = true) => {
+    const { token, user } = await adminApi.login(email, password);
+    setAdminToken(token, rememberMe);
+    setCurrentUser(user);
     setState((prev) => ({ ...prev, isAuthenticated: true }));
     navigate({ page: 'dashboard' });
   };
 
   const logout = () => {
+    clearAdminToken();
+    setCurrentUser(null);
     setState((prev) => ({ ...prev, isAuthenticated: false }));
     navigate({ page: 'login' });
   };
@@ -308,6 +345,7 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
     <ArenaContext.Provider
       value={{
         ...state,
+        currentUser,
         route,
         navigate,
         globalSearch,

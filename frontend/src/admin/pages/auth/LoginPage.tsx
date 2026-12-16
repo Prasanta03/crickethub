@@ -5,21 +5,29 @@ import { useArena } from '../../context/ArenaContext';
 
 export function LoginPage() {
   const { login } = useArena();
-  const [identifier, setIdentifier] = useState('arjun.mehta@cricarena.in');
-  const [password, setPassword] = useState('cricarena2026');
+  const [identifier, setIdentifier] = useState('arjun.mehta@cricarena.local');
+  const [password, setPassword] = useState('admin123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [errorVisible, setErrorVisible] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!identifier.trim() || password.length < 6 || password === 'incorrect-pass') {
-      setErrorVisible(true);
+    if (!identifier.trim() || !password) {
+      setErrorMsg('Please enter both your email and password.');
       return;
     }
-    setErrorVisible(false);
-    login();
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      await login(identifier.trim(), password, rememberMe);
+    } catch (err) {
+      setErrorMsg((err as Error).message || 'Email or password is incorrect.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -52,17 +60,15 @@ export function LoginPage() {
             </div>
           </header>
 
-          {errorVisible && (
+          {errorMsg && (
             <div
               role="alert"
               className="bg-red-container border border-wicket-red text-on-red-container rounded p-3.5 flex items-start gap-2.5"
             >
               <Icon name="error" className="text-[20px] text-wicket-red shrink-0 mt-0.5" />
               <div className="flex flex-col gap-0.5">
-                <span className="font-body text-label-md text-on-red-container">Invalid credentials</span>
-                <span className="font-body text-body-sm text-on-red-container">
-                  Email/mobile number or password is incorrect. Please try again.
-                </span>
+                <span className="font-body text-label-md text-on-red-container">Sign in failed</span>
+                <span className="font-body text-body-sm text-on-red-container">{errorMsg}</span>
               </div>
             </div>
           )}
@@ -92,11 +98,11 @@ export function LoginPage() {
                 value={identifier}
                 onChange={(e) => {
                   setIdentifier(e.target.value);
-                  if (errorVisible) setErrorVisible(false);
+                  if (errorMsg) setErrorMsg('');
                 }}
-                placeholder="name@league.org or +91 98765 43210"
+                placeholder="name@league.org"
                 className={`w-full px-3.5 py-2.5 rounded border bg-surface text-body-md font-body text-on-surface placeholder:text-on-surface-variant tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary ${
-                  errorVisible ? 'border-wicket-red' : 'border-outline-variant'
+                  errorMsg ? 'border-wicket-red' : 'border-outline-variant'
                 }`}
               />
             </div>
@@ -114,11 +120,11 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    if (errorVisible) setErrorVisible(false);
+                    if (errorMsg) setErrorMsg('');
                   }}
                   placeholder="Enter your password"
                   className={`w-full pl-3.5 pr-11 py-2.5 rounded border bg-surface text-body-md font-body text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary ${
-                    errorVisible ? 'border-wicket-red' : 'border-outline-variant'
+                    errorMsg ? 'border-wicket-red' : 'border-outline-variant'
                   }`}
                 />
                 <button
@@ -156,26 +162,17 @@ export function LoginPage() {
 
             <button
               type="submit"
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change shadow-sm cursor-pointer"
+              disabled={submitting}
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change shadow-sm cursor-pointer disabled:opacity-60"
             >
-              <span className="font-body text-label-lg">Log in</span>
+              <span className="font-body text-label-lg">{submitting ? 'Signing in...' : 'Log in'}</span>
             </button>
           </form>
 
-          <footer className="pt-3 border-t border-outline-variant flex items-center justify-between gap-2 text-center">
+          <footer className="pt-3 border-t border-outline-variant text-center">
             <p className="font-body text-body-sm text-on-surface-variant">
               Authorized tournament organizers &amp; match referees only.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setPassword('incorrect-pass');
-                setErrorVisible(true);
-              }}
-              className="font-body text-body-sm text-on-surface-variant hover:text-on-surface underline shrink-0 cursor-pointer"
-            >
-              Test error
-            </button>
           </footer>
         </div>
       </main>

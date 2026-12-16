@@ -11,6 +11,7 @@ interface ShellProps {
 
 export function Shell({ children, activeNav, tournamentLabelOverride }: ShellProps) {
   const {
+    currentUser,
     tournaments,
     teams,
     players,
@@ -45,7 +46,16 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
       }
     };
     document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
+    const profileName = currentUser?.name ?? 'Arjun Mehta';
+  const profileRole = currentUser?.role ?? 'League Director';
+  const profileInitials = profileName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  return () => document.removeEventListener('click', handler);
   }, []);
 
   const liveMatchesCount = matches.filter((m) => m.status === 'live').length;
@@ -128,7 +138,16 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
         <nav aria-label="Primary" className="p-3 flex flex-col gap-1">
           {navItems.map((item) => {
             const isActive = activeNav === item.key;
-            return (
+            const profileName = currentUser?.name ?? 'Arjun Mehta';
+  const profileRole = currentUser?.role ?? 'League Director';
+  const profileInitials = profileName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  return (
               <button
                 key={item.key}
                 type="button"
@@ -172,6 +191,15 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
       </div>
     </>
   );
+
+  const profileName = currentUser?.name ?? 'Arjun Mehta';
+  const profileRole = currentUser?.role ?? 'League Director';
+  const profileInitials = profileName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 
   return (
     <div className="min-h-screen flex bg-background text-on-background">
@@ -325,7 +353,16 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
                 >
                   {['All Active Tournaments', ...tournaments.slice(0, 5).map((t) => t.name)].map((label) => {
                     const active = displayedTournament === label;
-                    return (
+                    const profileName = currentUser?.name ?? 'Arjun Mehta';
+  const profileRole = currentUser?.role ?? 'League Director';
+  const profileInitials = profileName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  return (
                       <button
                         key={label}
                         type="button"
@@ -357,14 +394,14 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
                 className="inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded bg-surface border border-outline-variant hover:bg-surface-subtle transition-colors duration-state-change cursor-pointer"
               >
                 <span className="w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
-                  <span className="font-body text-label-md">AM</span>
+                  <span className="font-body text-label-md">{profileInitials || 'AM'}</span>
                 </span>
                 <span className="hidden sm:flex flex-col items-start text-left">
                   <span className="font-body text-label-md text-on-surface leading-tight whitespace-nowrap">
-                    Arjun Mehta
+                    {profileName}
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant leading-tight whitespace-nowrap">
-                    League Director
+                    {profileRole}
                   </span>
                 </span>
                 <Icon name="expand_more" className="text-[18px] text-on-surface-variant" />

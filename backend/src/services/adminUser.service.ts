@@ -1,6 +1,7 @@
+import { ENV } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import type { AdminUserPublic } from '../types/index.js';
-import { hashPassword } from '../utils/crypto.js';
+import { hashPassword, signToken, verifyPassword } from '../utils/crypto.js';
 
 function mapAdminUser(row: {
   id: string;
@@ -74,4 +75,28 @@ export async function updateAdminUser(
 
 export async function deleteAdminUser(id: string): Promise<void> {
   await prisma.adminUser.delete({ where: { id } });
+}
+
+export async function getAdminUserById(id: string): Promise<AdminUserPublic | null> {
+  const row = await prisma.adminUser.findUnique({ where: { id } });
+  if (!row || row.status !== 'Active') return null;
+  return mapAdminUser(row);
+}
+
+export async function authenticateAdminUser(
+  email: string,
+  password: string,
+): Promise<{ token: string; user: AdminUserPublic }> {
+  await listAdminUsers(); // ensures default admin exists
+  const normalized = email.trim().toLowerCase();
+  const row = await prisma.adminUser.findUnique({ where: { email: normalized } });
+  if (!row || !verifyPassword(password, row.passwordHash)) {
+    throw new Error('Invalid email or password');
+  }
+  if (row.status !== 'Active') {
+    throw new Error('This admin account is disabled');
+  }
+  const user = mapAdminUser(row);
+  const token = signToken({ sub: user.id, email: user.email, role: user.role }, ENV.jwtSecret);
+  return { token, user };
 }
