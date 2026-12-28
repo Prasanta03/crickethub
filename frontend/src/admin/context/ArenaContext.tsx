@@ -47,7 +47,7 @@ const emptyPersistedState: PersistedState = {
   teams: [],
   players: [],
   matches: [],
-  grounds: INITIAL_GROUNDS,
+  grounds: [],
   fixtures: [],
   scheduleConfig: INITIAL_SCHEDULE_CONFIG,
   selectedTournamentScope: 'All Active Tournaments',

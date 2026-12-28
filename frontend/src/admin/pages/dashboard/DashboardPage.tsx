@@ -70,7 +70,7 @@ export function DashboardPage() {
             <span className="font-headline text-display-lg text-on-surface tabular-nums">
               {activeTournamentsCount}
             </span>
-            <span className="font-body text-label-md text-primary tabular-nums">+2 this month</span>
+            <span className="font-body text-body-sm text-on-surface-variant tabular-nums">{tournaments.length} total</span>
           </div>
         </article>
 
@@ -83,9 +83,11 @@ export function DashboardPage() {
           </header>
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-headline text-display-lg text-on-surface tabular-nums">
-              {Math.max(48, teams.length * 6)}
+              {teams.length}
             </span>
-            <span className="font-body text-body-sm text-on-surface-variant tabular-nums">4 divisions</span>
+            <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+              {teams.filter((t) => t.tournamentId).length} assigned
+            </span>
           </div>
         </article>
 
@@ -98,9 +100,9 @@ export function DashboardPage() {
           </header>
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-headline text-display-lg text-on-surface tabular-nums">
-              {714 + players.length}
+              {players.length}
             </span>
-            <span className="font-body text-label-md text-primary tabular-nums">96% verified</span>
+            <span className="font-body text-body-sm text-on-surface-variant tabular-nums">Registered</span>
           </div>
         </article>
 

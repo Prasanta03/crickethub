@@ -46,8 +46,8 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
       }
     };
     document.addEventListener('click', handler);
-    const profileName = currentUser?.name ?? 'Arjun Mehta';
-  const profileRole = currentUser?.role ?? 'League Director';
+    const profileName = currentUser?.name ?? 'Admin User';
+  const profileRole = currentUser?.role ?? 'Organizer';
   const profileInitials = profileName
     .split(' ')
     .filter(Boolean)
@@ -134,8 +134,8 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
         <nav aria-label="Primary" className="p-3 flex flex-col gap-1">
           {navItems.map((item) => {
             const isActive = activeNav === item.key;
-            const profileName = currentUser?.name ?? 'Arjun Mehta';
-  const profileRole = currentUser?.role ?? 'League Director';
+            const profileName = currentUser?.name ?? 'Admin User';
+  const profileRole = currentUser?.role ?? 'Organizer';
   const profileInitials = profileName
     .split(' ')
     .filter(Boolean)
@@ -188,8 +188,8 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
     </>
   );
 
-  const profileName = currentUser?.name ?? 'Arjun Mehta';
-  const profileRole = currentUser?.role ?? 'League Director';
+  const profileName = currentUser?.name ?? 'Admin User';
+  const profileRole = currentUser?.role ?? 'Organizer';
   const profileInitials = profileName
     .split(' ')
     .filter(Boolean)
@@ -349,8 +349,8 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
                 >
                   {['All Active Tournaments', ...tournaments.slice(0, 5).map((t) => t.name)].map((label) => {
                     const active = displayedTournament === label;
-                    const profileName = currentUser?.name ?? 'Arjun Mehta';
-  const profileRole = currentUser?.role ?? 'League Director';
+                    const profileName = currentUser?.name ?? 'Admin User';
+  const profileRole = currentUser?.role ?? 'Organizer';
   const profileInitials = profileName
     .split(' ')
     .filter(Boolean)
