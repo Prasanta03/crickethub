@@ -292,14 +292,21 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       tournaments: [created, ...prev.tournaments],
     }));
+    if (getAdminToken()) {
+      adminApi.upsertTournament(created.id, created).catch(() => {});
+    }
     return created;
   };
 
   const updateTournament = (id: string, patch: Partial<Tournament>) => {
-    setState((prev) => ({
-      ...prev,
-      tournaments: prev.tournaments.map((t) => (t.id === id ? { ...t, ...patch } : t)),
-    }));
+    setState((prev) => {
+      const nextList = prev.tournaments.map((t) => (t.id === id ? { ...t, ...patch } : t));
+      const updated = nextList.find((t) => t.id === id);
+      if (updated && getAdminToken()) {
+        adminApi.upsertTournament(id, updated).catch(() => {});
+      }
+      return { ...prev, tournaments: nextList };
+    });
   };
 
   const duplicateTournament = (id: string) => {
@@ -324,32 +331,49 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       tournaments: prev.tournaments.filter((t) => t.id !== id),
     }));
+    if (getAdminToken()) {
+      adminApi.deleteTournament(id).catch(() => {});
+    }
   };
 
   const addTeam = (team: Omit<Team, 'id'>): Team => {
     const created: Team = { ...team, id: `team-${Date.now()}` };
     setState((prev) => ({ ...prev, teams: [...prev.teams, created] }));
+    if (getAdminToken()) {
+      adminApi.upsertTeam(created.id, created).catch(() => {});
+    }
     return created;
   };
 
   const updateTeam = (id: string, patch: Partial<Team>) => {
-    setState((prev) => ({
-      ...prev,
-      teams: prev.teams.map((t) => (t.id === id ? { ...t, ...patch } : t)),
-    }));
+    setState((prev) => {
+      const nextList = prev.teams.map((t) => (t.id === id ? { ...t, ...patch } : t));
+      const updated = nextList.find((t) => t.id === id);
+      if (updated && getAdminToken()) {
+        adminApi.upsertTeam(id, updated).catch(() => {});
+      }
+      return { ...prev, teams: nextList };
+    });
   };
 
   const addPlayer = (player: Omit<Player, 'id'>): Player => {
     const created: Player = { ...player, id: `pl-${Date.now()}` };
     setState((prev) => ({ ...prev, players: [...prev.players, created] }));
+    if (getAdminToken()) {
+      adminApi.upsertPlayer(created.id, created).catch(() => {});
+    }
     return created;
   };
 
   const updatePlayer = (id: string, patch: Partial<Player>) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    }));
+    setState((prev) => {
+      const nextList = prev.players.map((p) => (p.id === id ? { ...p, ...patch } : p));
+      const updated = nextList.find((p) => p.id === id);
+      if (updated && getAdminToken()) {
+        adminApi.upsertPlayer(id, updated).catch(() => {});
+      }
+      return { ...prev, players: nextList };
+    });
   };
 
   const removePlayer = (id: string) => {
@@ -357,6 +381,9 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       players: prev.players.filter((p) => p.id !== id),
     }));
+    if (getAdminToken()) {
+      adminApi.deletePlayer(id).catch(() => {});
+    }
   };
 
   const updateGround = (id: string, patch: Partial<Ground>) => {
