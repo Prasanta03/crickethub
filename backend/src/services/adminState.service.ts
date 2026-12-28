@@ -217,10 +217,9 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
     });
 
     await tx.tournament.deleteMany();
-    for (let i = 0; i < tournaments.length; i++) {
-      const t = tournaments[i];
-      await tx.tournament.create({
-        data: {
+    if (tournaments.length > 0) {
+      await tx.tournament.createMany({
+        data: tournaments.map((t, i) => ({
           id: t.id,
           name: t.name,
           format: t.format,
@@ -240,15 +239,14 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
           scheduleGenerated: Boolean(t.scheduleGenerated),
           schedulePublished: Boolean(t.schedulePublished),
           sortOrder: i,
-        },
+        })),
       });
     }
 
     await tx.team.deleteMany();
-    for (let i = 0; i < teams.length; i++) {
-      const tm = teams[i];
-      await tx.team.create({
-        data: {
+    if (teams.length > 0) {
+      await tx.team.createMany({
+        data: teams.map((tm, i) => ({
           id: tm.id,
           name: tm.name,
           code: tm.code,
@@ -261,15 +259,14 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
           squadTarget: tm.squadTarget ?? null,
           statusOverride: tm.statusOverride ?? null,
           sortOrder: i,
-        },
+        })),
       });
     }
 
     await tx.player.deleteMany();
-    for (let i = 0; i < players.length; i++) {
-      const p = players[i];
-      await tx.player.create({
-        data: {
+    if (players.length > 0) {
+      await tx.player.createMany({
+        data: players.map((p, i) => ({
           id: p.id,
           name: p.name,
           jersey: p.jersey,
@@ -282,15 +279,14 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
           avatarUrl: p.avatarUrl ?? null,
           avg: p.avg ?? null,
           sortOrder: i,
-        },
+        })),
       });
     }
 
     await tx.ground.deleteMany();
-    for (let i = 0; i < grounds.length; i++) {
-      const g = grounds[i];
-      await tx.ground.create({
-        data: {
+    if (grounds.length > 0) {
+      await tx.ground.createMany({
+        data: grounds.map((g, i) => ({
           id: g.id,
           name: g.name,
           pitches: g.pitches,
@@ -298,15 +294,14 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
           availabilityBadgeClass: g.availabilityBadgeClass,
           enabled: Boolean(g.enabled),
           sortOrder: i,
-        },
+        })),
       });
     }
 
     await tx.scheduledFixture.deleteMany();
-    for (let i = 0; i < fixtures.length; i++) {
-      const f = fixtures[i];
-      await tx.scheduledFixture.create({
-        data: {
+    if (fixtures.length > 0) {
+      await tx.scheduledFixture.createMany({
+        data: fixtures.map((f, i) => ({
           id: f.id,
           matchCode: f.matchCode,
           tournamentId: f.tournamentId,
@@ -322,7 +317,7 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
           scorer: f.scorer,
           status: f.status,
           sortOrder: i,
-        },
+        })),
       });
     }
 
