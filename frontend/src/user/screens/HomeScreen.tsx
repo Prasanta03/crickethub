@@ -3,18 +3,17 @@ import { AppShell } from '../components/AppShell';
 import { MatchCard } from '../components/MatchCard';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useApp } from '../context/AppContext';
-import { LEADERBOARDS, TEAMS, TOURNAMENTS } from '../data/cricketData';
 
 export const HomeScreen: React.FC = () => {
-  const { matches, prefs, navigate, openTournament, openTeam, openPlayer } = useApp();
+  const { matches, prefs, navigate, openTournament, openTeam, openPlayer, liveTeams, liveTournaments, liveLeaderboards } = useApp();
 
   const liveMatches = matches.filter((m) => m.status === 'live');
   const upcomingMatches = matches.filter((m) => m.status === 'upcoming');
   const recentResults = matches.filter((m) => m.status === 'completed');
 
-  const topBatter = LEADERBOARDS['most-runs'].hero;
-  const topBowler = LEADERBOARDS['most-wickets'].hero;
-  const premier = TOURNAMENTS.premier;
+  const topBatter = liveLeaderboards.orangeCap[0];
+  const topBowler = liveLeaderboards.purpleCap[0];
+  const activeTournament = liveTournaments[0];
 
   return (
     <AppShell activeTab="home">
@@ -55,7 +54,7 @@ export const HomeScreen: React.FC = () => {
         {prefs.followedTeamIds.length > 0 && (
           <section aria-label="Followed teams" className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
             {prefs.followedTeamIds.map((tid) => {
-              const t = TEAMS[tid];
+              const t = liveTeams.find((tm) => tm.id === tid);
               if (!t) return null;
               return (
                 <button
@@ -132,115 +131,99 @@ export const HomeScreen: React.FC = () => {
                 </button>
               </div>
 
-              <div className="bg-primary text-on-primary rounded-md p-4 flex flex-col gap-3.5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-highlight text-on-amber-highlight font-body text-label-sm">
-                    #1 RUN SCORER
-                  </span>
-                  <span className="font-body text-label-md text-on-primary/85">Premier Cup 2027</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openPlayer(topBatter.playerId)}
-                  className="flex items-center justify-between gap-3 text-left cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <PlayerAvatar
-                      src={topBatter.img}
-                      name={topBatter.name}
-                      sizeClass="w-12 h-12"
-                      borderClass="border-2 border-on-primary/30"
-                    />
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-body text-title-md text-on-primary group-hover:underline truncate">
-                        {topBatter.name}
-                      </span>
-                      <span className="font-body text-body-sm text-on-primary/80 truncate">{topBatter.team}</span>
-                    </div>
+              {topBatter ? (
+                <div className="bg-primary text-on-primary rounded-md p-4 flex flex-col gap-3.5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-highlight text-on-amber-highlight font-body text-label-sm">
+                      #1 RUN SCORER
+                    </span>
+                    <span className="font-body text-label-md text-on-primary/85">
+                      {activeTournament?.name ?? 'Tournament'}
+                    </span>
                   </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <span className="font-headline text-headline-lg text-on-primary block leading-none">{topBatter.val}</span>
-                    <span className="font-body text-label-sm text-on-primary/80">{LEADERBOARDS['most-runs'].unit}</span>
-                  </div>
-                </button>
 
-                <div className="pt-3 border-t border-on-primary/20 flex items-center justify-between gap-3">
                   <button
                     type="button"
-                    onClick={() => openPlayer(topBowler.playerId)}
-                    className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
+                    onClick={() => openPlayer(topBatter.playerId)}
+                    className="flex items-center justify-between gap-3 text-left cursor-pointer group"
                   >
-                    <PlayerAvatar
-                      src={topBowler.img}
-                      name={topBowler.name}
-                      sizeClass="w-8 h-8"
-                      borderClass="border border-on-primary/30"
-                    />
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-body text-label-md text-on-primary truncate">{topBowler.name}</span>
-                      <span className="font-body text-body-sm text-on-primary/80">Top Wicket-taker</span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <PlayerAvatar
+                        src=""
+                        name={topBatter.name}
+                        sizeClass="w-12 h-12"
+                        borderClass="border-2 border-on-primary/30"
+                      />
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-body text-title-md text-on-primary group-hover:underline truncate">
+                          {topBatter.name}
+                        </span>
+                        <span className="font-body text-body-sm text-on-primary/80 truncate">
+                          {topBatter.balls} balls · {topBatter.fours}x4 · {topBatter.sixes}x6
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <span className="font-headline text-headline-lg text-on-primary block leading-none">{topBatter.runs}</span>
+                      <span className="font-body text-label-sm text-on-primary/80">Runs</span>
                     </div>
                   </button>
-                  <span className="font-headline text-title-lg text-on-primary tabular-nums shrink-0">
-                    {topBowler.val} Wkts
+
+                  {topBowler && (
+                    <div className="pt-3 border-t border-on-primary/20 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openPlayer(topBowler.playerId)}
+                        className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
+                      >
+                        <PlayerAvatar
+                          src=""
+                          name={topBowler.name}
+                          sizeClass="w-8 h-8"
+                          borderClass="border border-on-primary/30"
+                        />
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-body text-label-md text-on-primary truncate">{topBowler.name}</span>
+                          <span className="font-body text-body-sm text-on-primary/80">Top Wicket-taker</span>
+                        </div>
+                      </button>
+                      <span className="font-headline text-title-lg text-on-primary tabular-nums shrink-0">
+                        {topBowler.wickets} Wkts
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-6 text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  No player stats recorded yet.
+                </div>
+              )}
+            </section>
+
+            {/* Active Tournament Quick Summary */}
+            {activeTournament && (
+              <section aria-labelledby="home-standings-heading" className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 id="home-standings-heading" className="font-body text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                    {activeTournament.name}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => openTournament(activeTournament.id)}
+                    className="font-body text-label-md text-primary dark:text-dark-on-primary-container hover:underline cursor-pointer"
+                  >
+                    View tournament
+                  </button>
+                </div>
+
+                <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-4 flex items-center justify-between">
+                  <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                    {activeTournament.format} · {activeTournament.dateRange}
                   </span>
+                  <span className="font-body text-label-md text-primary uppercase">{activeTournament.status}</span>
                 </div>
-              </div>
-            </section>
-
-            {/* Premier Cup Quick Standings */}
-            <section aria-labelledby="home-standings-heading" className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h2 id="home-standings-heading" className="font-body text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Premier Cup 2027
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => openTournament('premier')}
-                  className="font-body text-label-md text-primary dark:text-dark-on-primary-container hover:underline cursor-pointer"
-                >
-                  Points table
-                </button>
-              </div>
-
-              <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden shadow-sm">
-                <div className="px-3.5 py-2.5 bg-light-surface-subtle dark:bg-dark-surface-subtle border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
-                  <span className="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Group A</span>
-                  <span className="font-body text-label-sm text-primary dark:text-dark-on-primary-container">Top 2 qualify</span>
-                </div>
-                <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant tabular-nums">
-                  {premier.groups[0].rows.map((row) => (
-                    <button
-                      key={row.teamId}
-                      type="button"
-                      onClick={() => openTeam(row.teamId)}
-                      className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-light-surface-subtle/60 dark:hover:bg-dark-surface-subtle/60 transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-4 font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {row.rank}
-                        </span>
-                        <span className="font-body text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                          {row.teamName}
-                        </span>
-                        {row.qualified && (
-                          <span className="px-1 rounded bg-primary text-on-primary font-body text-label-sm">Q</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-4 shrink-0">
-                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {row.nrr}
-                        </span>
-                        <span className="font-body text-label-md text-light-on-surface dark:text-dark-on-surface w-8 text-right">
-                          {row.points} pts
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </section>
+              </section>
+            )}
           </div>
         </div>
       </div>

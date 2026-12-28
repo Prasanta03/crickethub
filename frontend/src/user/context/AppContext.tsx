@@ -124,7 +124,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     pathToUserRoute(window.location.pathname, window.location.search),
   );
   const [history, setHistory] = useState<RouteState[]>([]);
-  const [matches, setMatches] = useState<Match[]>(INITIAL_MATCHES);
+  const [matches, setMatches] = useState<Match[]>([]);
   const [liveTournaments, setLiveTournaments] = useState<PublicTournamentSummary[]>([]);
   const [liveTeams, setLiveTeams] = useState<PublicTeamSummary[]>([]);
   const [liveLeaderboards, setLiveLeaderboards] = useState<PublicLeaderboards>({
@@ -426,11 +426,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const notifications = useMemo(() => {
+    if (matches.length === 0) return [];
     return INITIAL_NOTIFICATIONS.map((n) => ({
       ...n,
       unread: n.unread && !prefs.readNotificationIds.includes(n.id),
     }));
-  }, [prefs.readNotificationIds]);
+  }, [matches.length, prefs.readNotificationIds]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => n.unread).length, [notifications]);
 

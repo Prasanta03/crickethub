@@ -1,25 +1,21 @@
 import React, { useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { useApp } from '../context/AppContext';
-import { TEAMS } from '../data/cricketData';
 
 export const TeamsScreen: React.FC = () => {
   const { prefs, toggleFollowTeam, openTeam, liveTeams } = useApp();
   const [query, setQuery] = useState('');
 
-  const allTeams =
-    liveTeams.length > 0
-      ? liveTeams.map((t) => ({
-          id: t.id,
-          shortCode: t.shortCode,
-          name: t.name,
-          captain: t.captain,
-          homeGround: t.homeGround,
-          groupName: t.groupName,
-          squadCount: t.squadCount,
-          primaryTeamColor: undefined as string | undefined,
-        }))
-      : Object.values(TEAMS);
+  const allTeams = liveTeams.map((t) => ({
+    id: t.id,
+    shortCode: t.shortCode,
+    name: t.name,
+    captain: t.captain,
+    homeGround: t.homeGround,
+    groupName: t.groupName,
+    squadCount: t.squadCount,
+    primaryTeamColor: undefined as string | undefined,
+  }));
 
   const teams = allTeams.filter(
     (t) =>
@@ -35,7 +31,7 @@ export const TeamsScreen: React.FC = () => {
           <div>
             <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Teams</h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {Object.keys(TEAMS).length} active squads in Premier Cup 2027
+              {allTeams.length} active squad{allTeams.length === 1 ? '' : 's'}
             </p>
           </div>
 
@@ -57,7 +53,12 @@ export const TeamsScreen: React.FC = () => {
           </div>
         </div>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {teams.length === 0 ? (
+          <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-8 text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            No teams available yet.
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {teams.map((team) => {
             const isFollowing = prefs.followedTeamIds.includes(team.id);
             return (
@@ -111,6 +112,7 @@ export const TeamsScreen: React.FC = () => {
             );
           })}
         </section>
+        )}
       </div>
     </AppShell>
   );

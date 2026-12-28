@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { useApp } from '../context/AppContext';
-import { TOURNAMENTS } from '../data/cricketData';
 
 type TourneyFilter = 'all' | 'live' | 'upcoming' | 'completed';
 
@@ -16,19 +15,16 @@ export const TournamentsScreen: React.FC = () => {
   const { openTournament, navigate, liveTournaments } = useApp();
   const [filter, setFilter] = useState<TourneyFilter>('all');
 
-  const sourceList =
-    liveTournaments.length > 0
-      ? liveTournaments.map((t) => ({
-          id: t.id,
-          name: t.name,
-          format: t.format,
-          status: (t.status === 'live' || t.status === 'completed' ? t.status : 'upcoming') as 'live' | 'upcoming' | 'completed',
-          teamsCount: 0,
-          structure: `${t.oversPerSide} Overs`,
-          datesSummary: t.dateRange,
-          iconName: 'emoji_events',
-        }))
-      : Object.values(TOURNAMENTS);
+  const sourceList = liveTournaments.map((t) => ({
+    id: t.id,
+    name: t.name,
+    format: t.format,
+    status: (t.status === 'live' || t.status === 'completed' ? t.status : 'upcoming') as 'live' | 'upcoming' | 'completed',
+    teamsCount: 0,
+    structure: `${t.oversPerSide} Overs`,
+    datesSummary: t.dateRange,
+    iconName: 'emoji_events',
+  }));
 
   const list = sourceList.filter((t) => filter === 'all' || t.status === filter);
 
@@ -72,7 +68,12 @@ export const TournamentsScreen: React.FC = () => {
         </div>
 
         {/* Tournament List */}
-        <section aria-label="Tournament list" className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {list.length === 0 ? (
+          <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-8 text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            No tournaments available yet.
+          </div>
+        ) : (
+          <section aria-label="Tournament list" className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {list.map((t) => {
             const isPrimary = t.id === 'premier';
             return (
@@ -143,6 +144,7 @@ export const TournamentsScreen: React.FC = () => {
             );
           })}
         </section>
+        )}
       </div>
     </AppShell>
   );

@@ -22,6 +22,10 @@ export const StatsLeaderboardsScreen: React.FC = () => {
   const [mainTab, setMainTab] = useState<'batting' | 'bowling'>('batting');
   const [selectedCat, setSelectedCat] = useState<LeaderboardCategoryKey>('most-runs');
 
+  const hasLiveStats =
+    (mainTab === 'batting' && liveLeaderboards.orangeCap.length > 0) ||
+    (mainTab === 'bowling' && liveLeaderboards.purpleCap.length > 0);
+
   let data = LEADERBOARDS[selectedCat];
   if (selectedCat === 'most-runs' && liveLeaderboards.orangeCap.length > 0) {
     const [top, ...rest] = liveLeaderboards.orangeCap;
@@ -169,6 +173,11 @@ export const StatsLeaderboardsScreen: React.FC = () => {
           })}
         </div>
 
+        {!hasLiveStats ? (
+          <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-8 text-center font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            No match stats recorded yet.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           {/* #1 TOP PLAYER HERO CARD */}
           <article className="md:col-span-5 bg-primary text-on-primary rounded-md p-5 flex flex-col gap-4 shadow-sm">
@@ -244,6 +253,7 @@ export const StatsLeaderboardsScreen: React.FC = () => {
             </div>
           </section>
         </div>
+        )}
       </main>
     </div>
   );
