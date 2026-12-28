@@ -4,10 +4,24 @@ import { useApp } from '../context/AppContext';
 import { TEAMS } from '../data/cricketData';
 
 export const TeamsScreen: React.FC = () => {
-  const { prefs, toggleFollowTeam, openTeam } = useApp();
+  const { prefs, toggleFollowTeam, openTeam, liveTeams } = useApp();
   const [query, setQuery] = useState('');
 
-  const teams = Object.values(TEAMS).filter(
+  const allTeams =
+    liveTeams.length > 0
+      ? liveTeams.map((t) => ({
+          id: t.id,
+          shortCode: t.shortCode,
+          name: t.name,
+          captain: t.captain,
+          homeGround: t.homeGround,
+          groupName: t.groupName,
+          squadCount: t.squadCount,
+          primaryTeamColor: undefined as string | undefined,
+        }))
+      : Object.values(TEAMS);
+
+  const teams = allTeams.filter(
     (t) =>
       t.name.toLowerCase().includes(query.toLowerCase()) ||
       t.captain.toLowerCase().includes(query.toLowerCase()) ||

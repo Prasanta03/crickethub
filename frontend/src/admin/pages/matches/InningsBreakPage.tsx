@@ -133,7 +133,7 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
   };
 
   return (
-    <Shell activeNav="live-scoring" tournamentLabelOverride={match.tournamentName}>
+    <Shell activeNav="tournaments" tournamentLabelOverride={match.tournamentName}>
       {/* Page Header */}
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

@@ -134,6 +134,14 @@ export const adminApi = {
     await parseJson(res);
   },
 
+  async resetWorkspace(): Promise<void> {
+    const res = await fetch('/api/admin/reset', {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    await parseJson(res);
+  },
+
   async patchMatch<T>(matchId: string, match: T): Promise<void> {
     const res = await fetch(`/api/admin/matches/${encodeURIComponent(matchId)}`, {
       method: 'PATCH',

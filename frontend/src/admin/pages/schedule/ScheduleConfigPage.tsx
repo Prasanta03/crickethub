@@ -17,6 +17,30 @@ function formatShortDate(iso: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
 }
 
+function getValidMatchDates(startDate: string, endDate: string, allowedDays: string[]): string[] {
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return startDate ? [startDate] : [];
+  }
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dates: string[] = [];
+  const cursor = new Date(start);
+  let guard = 0;
+  while (cursor <= end && guard < 180) {
+    const dayLabel = dayNames[cursor.getDay()];
+    if (allowedDays.length === 0 || allowedDays.includes(dayLabel)) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, '0');
+      const d = String(cursor.getDate()).padStart(2, '0');
+      dates.push(`${y}-${m}-${d}`);
+    }
+    cursor.setDate(cursor.getDate() + 1);
+    guard++;
+  }
+  return dates.length > 0 ? dates : [startDate];
+}
+
 export function ScheduleConfigPage({ tournamentId }: ScheduleConfigPageProps) {
   const {
     tournaments,
@@ -38,18 +62,10 @@ export function ScheduleConfigPage({ tournamentId }: ScheduleConfigPageProps) {
   const [shortageDemo, setShortageDemo] = useState(false);
   const [draggedTeamId, setDraggedTeamId] = useState<string | null>(null);
 
-  const tournamentTeams = useMemo(() => {
-    const owned = teams.filter((t) => t.tournamentId === tournament.id);
-    if (owned.length >= 6) {
-      // Ensure 8 teams for a balanced 2x4 Group A / B draw if Premier Cup has 7 + Valley Chargers
-      if (owned.length === 7) {
-        const extra = teams.find((t) => t.id === 'team-vc');
-        return extra ? [...owned, extra] : owned;
-      }
-      return owned;
-    }
-    return teams.slice(0, 8);
-  }, [teams, tournament.id]);
+  const tournamentTeams = useMemo(
+    () => teams.filter((t) => t.tournamentId === tournament.id),
+    [teams, tournament.id],
+  );
 
   const groupA = tournamentTeams.filter((t) => t.group === 'Group A');
   const groupB = tournamentTeams.filter((t) => t.group === 'Group B');
@@ -57,9 +73,15 @@ export function ScheduleConfigPage({ tournamentId }: ScheduleConfigPageProps) {
   const groupMatchesCount =
     Math.floor((groupA.length * (groupA.length - 1)) / 2) +
     Math.floor((groupB.length * (groupB.length - 1)) / 2);
-  const totalMatches = Math.max(3, groupMatchesCount + 3);
+  const knockoutCount = tournamentTeams.length >= 4 ? 3 : tournamentTeams.length >= 2 ? 1 : 0;
+  const totalMatches = groupMatchesCount + knockoutCount;
 
-  const computedSlots = scheduleConfig.allowedDays.length * 3 * scheduleConfig.matchesPerDay;
+  const validMatchDates = useMemo(
+    () => getValidMatchDates(scheduleConfig.startDate, scheduleConfig.endDate, scheduleConfig.allowedDays),
+    [scheduleConfig.startDate, scheduleConfig.endDate, scheduleConfig.allowedDays],
+  );
+
+  const computedSlots = validMatchDates.length * scheduleConfig.matchesPerDay;
   const availableSlots = shortageDemo ? Math.max(0, totalMatches - 3) : computedSlots;
   const slotDiff = availableSlots - totalMatches;
 
@@ -108,42 +130,46 @@ export function ScheduleConfigPage({ tournamentId }: ScheduleConfigPageProps) {
   };
 
   const handleGenerateSchedule = () => {
-    const existingForTournament = fixtures.filter((f) => f.tournamentId === tournament.id);
-    if (existingForTournament.length === 0) {
-      const enabledGrounds = grounds.filter((g) => g.enabled);
-      const groundNames = enabledGrounds.length > 0 ? enabledGrounds.map((g) => g.name) : ['Central Oval'];
-      const slots = scheduleConfig.timeSlots.length > 0 ? scheduleConfig.timeSlots : ['14:30 IST'];
+    if (tournamentTeams.length < 2) return;
 
-      const generated: ScheduledFixture[] = [];
-      let idx = 1;
-      const buildGroupPairs = (list: Team[], stageName: string) => {
-        for (let i = 0; i < list.length; i++) {
-          for (let j = i + 1; j < list.length; j++) {
-            const mCode = `M-${String(idx).padStart(2, '0')}`;
-            generated.push({
-              id: `fx-${tournament.id}-${idx}`,
-              matchCode: mCode,
-              tournamentId: tournament.id,
-              stage: stageName,
-              teamAId: list[i].id,
-              teamBId: list[j].id,
-              title: `${list[i].name} vs ${list[j].name}`,
-              date: scheduleConfig.startDate,
-              dateLabel: formatShortDate(scheduleConfig.startDate),
-              timeSlot: slots[(idx - 1) % slots.length],
-              ground: groundNames[(idx - 1) % groundNames.length],
-              umpires: 'R. Iyer, K. Das',
-              scorer: 'A. Verma',
-              status: 'Scheduled',
-            });
-            idx++;
-          }
+    const enabledGrounds = grounds.filter((g) => g.enabled);
+    const groundNames = enabledGrounds.length > 0 ? enabledGrounds.map((g) => g.name) : ['Central Oval'];
+    const slots = scheduleConfig.timeSlots.length > 0 ? scheduleConfig.timeSlots : ['14:30 IST'];
+    const perDay = Math.max(1, scheduleConfig.matchesPerDay);
+
+    const generated: ScheduledFixture[] = [];
+    let idx = 1;
+    const buildGroupPairs = (list: Team[], stageName: string) => {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const mCode = `M-${String(idx).padStart(2, '0')}`;
+          const dateIdx = Math.floor((idx - 1) / perDay) % validMatchDates.length;
+          const matchDate = validMatchDates[dateIdx] ?? scheduleConfig.startDate;
+          generated.push({
+            id: `fx-${tournament.id}-${idx}`,
+            matchCode: mCode,
+            tournamentId: tournament.id,
+            stage: stageName,
+            teamAId: list[i].id,
+            teamBId: list[j].id,
+            title: `${list[i].name} vs ${list[j].name}`,
+            date: matchDate,
+            dateLabel: formatShortDate(matchDate),
+            timeSlot: slots[(idx - 1) % slots.length],
+            ground: groundNames[(idx - 1) % groundNames.length],
+            umpires: 'R. Iyer, K. Das',
+            scorer: 'A. Verma',
+            status: 'Scheduled',
+          });
+          idx++;
         }
-      };
+      }
+    };
 
-      buildGroupPairs(groupA, 'Group A');
-      buildGroupPairs(groupB, 'Group B');
+    buildGroupPairs(groupA, 'Group A');
+    buildGroupPairs(groupB, 'Group B');
 
+    if (tournamentTeams.length >= 4) {
       generated.push(
         {
           id: `fx-${tournament.id}-sf1`,
@@ -188,19 +214,34 @@ export function ScheduleConfigPage({ tournamentId }: ScheduleConfigPageProps) {
           status: 'Placeholder',
         },
       );
-
-      setFixtures((prev) => [...prev, ...generated]);
+    } else {
+      generated.push({
+        id: `fx-${tournament.id}-fin`,
+        matchCode: `M-${String(idx).padStart(2, '0')}`,
+        tournamentId: tournament.id,
+        stage: 'Final',
+        title: 'Top 1 vs Top 2',
+        date: scheduleConfig.finalDate,
+        dateLabel: formatShortDate(scheduleConfig.finalDate),
+        timeSlot: slots[0],
+        ground: groundNames[0],
+        umpires: 'TBD',
+        scorer: 'TBD',
+        status: 'Placeholder',
+      });
     }
+
+    setFixtures((prev) => [...prev.filter((f) => f.tournamentId !== tournament.id), ...generated]);
 
     updateTournament(tournament.id, {
       scheduleGenerated: true,
-      totalMatches,
+      totalMatches: generated.length,
     });
     navigate({ page: 'schedule-editor', tournamentId: tournament.id });
   };
 
   return (
-    <Shell activeNav="schedule" tournamentLabelOverride={tournament.name}>
+    <Shell activeNav="tournaments" tournamentLabelOverride={tournament.name}>
       {/* Header */}
       <div className="flex flex-col gap-2">
         <button
@@ -610,10 +651,17 @@ export function ScheduleConfigPage({ tournamentId }: ScheduleConfigPageProps) {
               </div>
             </div>
 
+            {tournamentTeams.length < 2 && (
+              <div role="alert" className="bg-amber-container border border-amber-highlight rounded p-3 text-body-sm text-on-amber-container">
+                Add at least 2 teams to {tournament.name} before generating a schedule.
+              </div>
+            )}
+
             <button
               type="button"
+              disabled={tournamentTeams.length < 2}
               onClick={handleGenerateSchedule}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change shadow-sm cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon name="auto_fix_high" />
               <span className="font-body text-label-lg whitespace-nowrap">Generate schedule</span>

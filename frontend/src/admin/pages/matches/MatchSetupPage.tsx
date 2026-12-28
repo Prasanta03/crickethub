@@ -218,7 +218,7 @@ export function MatchSetupPage({ matchId }: MatchSetupPageProps) {
   const captainB = teamBSquad.find((p) => p.isCaptain)?.name ?? teamBSquad[0]?.name ?? 'Captain';
 
   return (
-    <Shell activeNav="live-scoring" tournamentLabelOverride={match.tournamentName}>
+    <Shell activeNav="tournaments" tournamentLabelOverride={match.tournamentName}>
       {/* Match Header & Delay / Abandon Controls */}
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

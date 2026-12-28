@@ -134,7 +134,7 @@ export function MatchResultPage({ matchId }: MatchResultPageProps) {
   const displayedBatters = activeInningsTab === 2 ? match.innings2.batters : match.innings1.batters;
 
   return (
-    <Shell activeNav="live-scoring" tournamentLabelOverride={match.tournamentName}>
+    <Shell activeNav="tournaments" tournamentLabelOverride={match.tournamentName}>
       {/* Page Header */}
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

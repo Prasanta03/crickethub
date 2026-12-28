@@ -15,7 +15,7 @@ export type RouteView =
   | { page: 'users' }
   | { page: 'settings' };
 
-export type TournamentTab = 'overview' | 'teams' | 'schedule' | 'points' | 'stats' | 'settings';
+export type TournamentTab = 'overview' | 'teams' | 'schedule' | 'live-scoring' | 'points' | 'stats' | 'settings';
 export type TournamentStatus = 'draft' | 'upcoming' | 'live' | 'completed';
 export type PlayerRole = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicket-keeper';
 export type BattingStyle = 'Right-hand bat' | 'Left-hand bat';

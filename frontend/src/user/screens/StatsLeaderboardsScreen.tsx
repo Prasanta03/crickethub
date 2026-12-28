@@ -18,11 +18,52 @@ const BOWLING_CHIPS: { key: LeaderboardCategoryKey; label: string }[] = [
 ];
 
 export const StatsLeaderboardsScreen: React.FC = () => {
-  const { prefs, toggleDarkMode, goBack, openPlayer } = useApp();
+  const { prefs, toggleDarkMode, goBack, openPlayer, liveLeaderboards } = useApp();
   const [mainTab, setMainTab] = useState<'batting' | 'bowling'>('batting');
   const [selectedCat, setSelectedCat] = useState<LeaderboardCategoryKey>('most-runs');
 
-  const data = LEADERBOARDS[selectedCat];
+  let data = LEADERBOARDS[selectedCat];
+  if (selectedCat === 'most-runs' && liveLeaderboards.orangeCap.length > 0) {
+    const [top, ...rest] = liveLeaderboards.orangeCap;
+    data = {
+      ...data,
+      hero: {
+        playerId: top.playerId,
+        name: top.name,
+        team: 'Tournament Leader',
+        sub: `${top.balls} balls • ${top.fours}x4 • ${top.sixes}x6`,
+        val: String(top.runs),
+        img: '',
+      },
+      rows: rest.slice(0, 4).map((r) => ({
+        playerId: r.playerId,
+        name: r.name,
+        meta: `${r.balls} balls • ${r.fours}x4 • ${r.sixes}x6`,
+        val: String(r.runs),
+        img: '',
+      })),
+    };
+  } else if (selectedCat === 'most-wickets' && liveLeaderboards.purpleCap.length > 0) {
+    const [top, ...rest] = liveLeaderboards.purpleCap;
+    data = {
+      ...data,
+      hero: {
+        playerId: top.playerId,
+        name: top.name,
+        team: 'Tournament Leader',
+        sub: `${Math.floor(top.oversBalls / 6)}.${top.oversBalls % 6} ov • ${top.runs} runs`,
+        val: String(top.wickets),
+        img: '',
+      },
+      rows: rest.slice(0, 4).map((r) => ({
+        playerId: r.playerId,
+        name: r.name,
+        meta: `${Math.floor(r.oversBalls / 6)}.${r.oversBalls % 6} ov • ${r.runs} runs`,
+        val: String(r.wickets),
+        img: '',
+      })),
+    };
+  }
   const chips = mainTab === 'batting' ? BATTING_CHIPS : BOWLING_CHIPS;
 
   const handleMainTabChange = (tab: 'batting' | 'bowling') => {

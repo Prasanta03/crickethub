@@ -226,17 +226,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (data.initialized && data.matches.length > 0) {
           setMatches(data.matches);
         } else {
-          const seedRes = await fetch('/api/public/matches/seed', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ matches: INITIAL_MATCHES }),
-          });
-          if (seedRes.ok && active) {
-            const seedData = (await seedRes.json()) as { matches: Match[] };
-            if (Array.isArray(seedData.matches) && seedData.matches.length > 0) {
-              setMatches(seedData.matches);
-            }
-          }
+          setMatches([]);
         }
       } catch {
         // Backend offline: continue using local INITIAL_MATCHES

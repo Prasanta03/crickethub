@@ -1,7 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import AdminApp from './admin/App';
-import UserApp from './user/App';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { APP_MODE_EVENT, AppMode, getAppModeFromPath } from './navigation';
+
+const AdminApp = lazy(() => import('./admin/App'));
+const UserApp = lazy(() => import('./user/App'));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background text-on-background font-body text-body-md">
+      Loading CricArena...
+    </div>
+  );
+}
 
 export default function App() {
   const [mode, setMode] = useState<AppMode>(() => getAppModeFromPath());
@@ -35,14 +44,18 @@ export default function App() {
   if (mode === 'admin') {
     return (
       <div className="min-h-screen bg-background text-on-background">
-        <AdminApp />
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <AdminApp />
+        </Suspense>
       </div>
     );
   }
 
   return (
     <div className="cric-user-theme min-h-screen bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background">
-      <UserApp />
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <UserApp />
+      </Suspense>
     </div>
   );
 }

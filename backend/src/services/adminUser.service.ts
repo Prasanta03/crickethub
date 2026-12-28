@@ -100,3 +100,18 @@ export async function authenticateAdminUser(
   const token = signToken({ sub: user.id, email: user.email, role: user.role }, ENV.jwtSecret);
   return { token, user };
 }
+
+export async function changeAdminPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const row = await prisma.adminUser.findUnique({ where: { id: userId } });
+  if (!row || !verifyPassword(currentPassword, row.passwordHash)) {
+    throw new Error('Current password is incorrect');
+  }
+  await prisma.adminUser.update({
+    where: { id: userId },
+    data: { passwordHash: hashPassword(newPassword) },
+  });
+}

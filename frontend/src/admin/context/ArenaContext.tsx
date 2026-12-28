@@ -42,7 +42,19 @@ interface PersistedState {
 
 const STORAGE_KEY = 'cricarena_admin_state_v1';
 
-const defaultPersistedState: PersistedState = {
+const emptyPersistedState: PersistedState = {
+  tournaments: [],
+  teams: [],
+  players: [],
+  matches: [],
+  grounds: INITIAL_GROUNDS,
+  fixtures: [],
+  scheduleConfig: INITIAL_SCHEDULE_CONFIG,
+  selectedTournamentScope: 'All Active Tournaments',
+  isAuthenticated: false,
+};
+
+const demoPersistedState: PersistedState = {
   tournaments: INITIAL_TOURNAMENTS,
   teams: INITIAL_TEAMS,
   players: INITIAL_PLAYERS,
@@ -58,15 +70,15 @@ function loadInitialState(): PersistedState {
   const hasToken = Boolean(getAdminToken());
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...defaultPersistedState, isAuthenticated: hasToken };
+    if (!raw) return { ...emptyPersistedState, isAuthenticated: hasToken };
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     return {
-      ...defaultPersistedState,
+      ...emptyPersistedState,
       ...parsed,
       isAuthenticated: hasToken,
     };
   } catch {
-    return { ...defaultPersistedState, isAuthenticated: hasToken };
+    return { ...emptyPersistedState, isAuthenticated: hasToken };
   }
 }
 
@@ -98,7 +110,9 @@ interface ArenaContextValue extends PersistedState {
   setFixtures: React.Dispatch<React.SetStateAction<ScheduledFixture[]>>;
   updateFixture: (id: string, patch: Partial<ScheduledFixture>) => void;
   updateMatch: (id: string, updater: (prev: MatchRecord) => MatchRecord) => void;
+  startMatchFromFixture: (fixtureId: string) => MatchRecord | null;
   resetDemoData: () => void;
+  clearWorkspaceData: () => void;
 }
 
 const ArenaContext = createContext<ArenaContextValue | null>(null);
@@ -163,12 +177,16 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
         if (data.initialized && data.state) {
           skipNextSyncRef.current = true;
           setState((prev) => ({
-            ...defaultPersistedState,
+            ...emptyPersistedState,
             ...data.state,
             isAuthenticated: prev.isAuthenticated,
           }));
         } else {
-          await adminApi.saveState(state);
+          skipNextSyncRef.current = true;
+          setState((prev) => ({
+            ...emptyPersistedState,
+            isAuthenticated: prev.isAuthenticated,
+          }));
         }
       } catch {
         // Backend offline: continue using localStorage fallback
@@ -221,9 +239,10 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
       const data = await adminApi.fetchState<PersistedState>();
       if (data.initialized && data.state) {
         skipNextSyncRef.current = true;
-        setState({ ...defaultPersistedState, ...data.state, isAuthenticated: true });
+        setState({ ...emptyPersistedState, ...data.state, isAuthenticated: true });
       } else {
-        setState((prev) => ({ ...prev, isAuthenticated: true }));
+        skipNextSyncRef.current = true;
+        setState({ ...emptyPersistedState, isAuthenticated: true });
       }
     } catch {
       setState((prev) => ({ ...prev, isAuthenticated: true }));
@@ -375,9 +394,113 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const startMatchFromFixture = (fixtureId: string): MatchRecord | null => {
+    const fx = state.fixtures.find((f) => f.id === fixtureId);
+    if (!fx) return null;
+
+    const existing = state.matches.find((m) => m.id === `match-${fx.id}` || m.matchNumber === fx.matchCode);
+    if (existing) return existing;
+
+    const teamA = state.teams.find((t) => t.id === fx.teamAId) ?? state.teams[0];
+    const teamB = state.teams.find((t) => t.id === fx.teamBId) ?? state.teams[1] ?? state.teams[0];
+    const tournament = state.tournaments.find((t) => t.id === fx.tournamentId);
+    if (!teamA || !teamB) return null;
+
+    const teamAPlayers = state.players.filter((p) => p.teamId === teamA.id);
+    const teamBPlayers = state.players.filter((p) => p.teamId === teamB.id);
+
+    const makeBatters = (list: Player[]) =>
+      list.slice(0, 2).map((p) => ({
+        playerId: p.id,
+        name: p.name,
+        runs: 0,
+        balls: 0,
+        fours: 0,
+        sixes: 0,
+        dismissal: 'not out',
+        isOut: false,
+      }));
+
+    const makeBowlers = (list: Player[]) =>
+      list
+        .filter((p) => p.role === 'Bowler' || p.role === 'All-rounder')
+        .slice(0, 5)
+        .map((p) => ({
+          playerId: p.id,
+          name: p.name,
+          style: p.bowlingStyle,
+          oversBalls: 0,
+          maidens: 0,
+          runs: 0,
+          wickets: 0,
+        }));
+
+    const created: MatchRecord = {
+      id: `match-${fx.id}`,
+      matchNumber: fx.matchCode,
+      tournamentId: fx.tournamentId,
+      tournamentName: tournament?.name ?? 'Tournament',
+      teamAId: teamA.id,
+      teamBId: teamB.id,
+      teamAName: teamA.name,
+      teamACode: teamA.code,
+      teamBName: teamB.name,
+      teamBCode: teamB.code,
+      ground: fx.ground,
+      scheduledTime: `${fx.dateLabel} · ${fx.timeSlot}`,
+      status: 'upcoming',
+      oversLimit: tournament?.oversPerSide ?? 20,
+      currentInnings: 1,
+      innings1: {
+        battingTeam: teamA.name,
+        runs: 0,
+        wickets: 0,
+        legalBalls: 0,
+        extrasText: '0 extras',
+        powerplayText: 'Powerplay 1-6',
+        batters: makeBatters(teamAPlayers),
+        bowlers: makeBowlers(teamBPlayers),
+      },
+      innings2: {
+        battingTeam: teamB.name,
+        bowlingTeam: teamA.name,
+        runs: 0,
+        wickets: 0,
+        legalBalls: 0,
+        target: 0,
+        dlsRevised: false,
+        strikerId: teamBPlayers[0]?.id ?? '',
+        nonStrikerId: teamBPlayers[1]?.id ?? '',
+        currentBowlerId: teamAPlayers.find((p) => p.role === 'Bowler' || p.role === 'All-rounder')?.id ?? teamAPlayers[0]?.id ?? '',
+        prevOverBowlerId: '',
+        isFreeHit: false,
+        thisOverBalls: [],
+        history: [],
+        batters: makeBatters(teamBPlayers),
+        bowlers: makeBowlers(teamAPlayers),
+        benchBatters: teamBPlayers.slice(2).map((p) => ({ id: p.id, name: p.name, avg: p.avg ?? 24 })),
+      },
+      summaryNote: `${fx.stage} · Scheduled at ${fx.ground}`,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      matches: [created, ...prev.matches],
+    }));
+    return created;
+  };
+
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
-    setState(defaultPersistedState);
+    setState((prev) => ({ ...demoPersistedState, isAuthenticated: prev.isAuthenticated }));
+  };
+
+  const clearWorkspaceData = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setState((prev) => ({ ...emptyPersistedState, isAuthenticated: prev.isAuthenticated }));
+    adminApi.resetWorkspace().catch(() => {
+      // Ignore network errors when offline
+    });
   };
 
   return (
@@ -406,7 +529,9 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
         setFixtures,
         updateFixture,
         updateMatch,
+        startMatchFromFixture,
         resetDemoData,
+        clearWorkspaceData,
       }}
     >
       {children}

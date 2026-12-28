@@ -80,6 +80,18 @@ describe('CricArena API', () => {
     assert.equal(me.status, 200);
   });
 
+  it('enforces RBAC so Scorer cannot manage admin users', async () => {
+    const scorerToken = signToken(
+      { sub: 'non-existent-scorer', email: 's@cric.local', role: 'Scorer' },
+      'cricarena-dev-secret-change-in-prod',
+      60,
+    );
+    const res = await fetch(`${baseUrl}/api/admin/users`, {
+      headers: { Authorization: `Bearer ${scorerToken}` },
+    });
+    assert.equal(res.status, 401);
+  });
+
   it('sends and verifies fan OTP', async () => {
     const sendRes = await fetch(`${baseUrl}/api/user/otp/send`, {
       method: 'POST',

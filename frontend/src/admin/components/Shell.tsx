@@ -5,7 +5,7 @@ import { navigateAppMode } from '../../navigation';
 
 interface ShellProps {
   children: React.ReactNode;
-  activeNav: 'dashboard' | 'tournaments' | 'teams' | 'players' | 'schedule' | 'live-scoring' | 'users' | 'settings';
+  activeNav: 'dashboard' | 'tournaments' | 'teams' | 'players' | 'users' | 'settings';
   tournamentLabelOverride?: string;
 }
 
@@ -97,19 +97,6 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
     { key: 'tournaments', label: 'Tournaments', icon: 'emoji_events', onClick: () => navigate({ page: 'tournaments' }) },
     { key: 'teams', label: 'Teams', icon: 'groups', onClick: () => navigate({ page: 'teams' }) },
     { key: 'players', label: 'Players', icon: 'person', onClick: () => navigate({ page: 'players' }) },
-    {
-      key: 'schedule',
-      label: 'Schedule',
-      icon: 'calendar_month',
-      onClick: () => navigate({ page: 'schedule-config', tournamentId: 't-premier-2027' }),
-    },
-    {
-      key: 'live-scoring',
-      label: 'Live Scoring',
-      icon: 'scoreboard',
-      badge: liveMatchesCount,
-      onClick: () => navigate({ page: 'live-scoring', matchId: firstLiveMatch?.id ?? 'c-208' }),
-    },
     { key: 'users', label: 'Users', icon: 'manage_accounts', onClick: () => navigate({ page: 'users' }) },
     { key: 'settings', label: 'Settings', icon: 'settings', onClick: () => navigate({ page: 'settings' }) },
   ];
@@ -118,7 +105,7 @@ export function Shell({ children, activeNav, tournamentLabelOverride }: ShellPro
     const role = currentUser?.role ?? 'League Director';
     if (item.key === 'users') return role === 'League Director';
     if (role === 'Scorer') {
-      return item.key === 'dashboard' || item.key === 'live-scoring' || item.key === 'settings';
+      return item.key === 'dashboard' || item.key === 'tournaments' || item.key === 'settings';
     }
     return true;
   });

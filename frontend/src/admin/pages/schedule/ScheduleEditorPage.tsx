@@ -244,7 +244,7 @@ export function ScheduleEditorPage({ tournamentId }: ScheduleEditorPageProps) {
   };
 
   return (
-    <Shell activeNav="schedule" tournamentLabelOverride={tournament.name}>
+    <Shell activeNav="tournaments" tournamentLabelOverride={tournament.name}>
       {/* Header & Top Action Buttons */}
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

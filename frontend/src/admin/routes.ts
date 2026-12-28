@@ -1,6 +1,6 @@
 import type { RouteView, TournamentTab } from './types';
 
-const VALID_TABS: TournamentTab[] = ['overview', 'teams', 'schedule', 'points', 'stats', 'settings'];
+const VALID_TABS: TournamentTab[] = ['overview', 'teams', 'schedule', 'live-scoring', 'points', 'stats', 'settings'];
 
 export function routeToPath(route: RouteView): string {
   switch (route.page) {

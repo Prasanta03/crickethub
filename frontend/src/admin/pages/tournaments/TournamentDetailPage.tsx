@@ -24,8 +24,11 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
     teams,
     players,
     fixtures,
+    matches,
     addTeam,
+    updateTeam,
     updateTournament,
+    startMatchFromFixture,
     navigate,
   } = useArena();
 
@@ -48,7 +51,11 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
   }, [initialTab]);
 
   const tournamentTeams = teams.filter((t) => t.tournamentId === tournament.id);
-  const displayTeams = tournamentTeams.length > 0 ? tournamentTeams : teams.slice(0, 6);
+  const displayTeams = tournamentTeams;
+  const tournamentFixtures = fixtures.filter((fx) => fx.tournamentId === tournament.id);
+  const tournamentMatches = matches.filter((m) => m.tournamentId === tournament.id);
+  const availableExistingTeams = teams.filter((t) => t.tournamentId !== tournament.id);
+  const [assignTeamId, setAssignTeamId] = useState('');
   const teamsCount = Math.min(tournament.maxTeams, displayTeams.length);
   const completeSquadsCount = displayTeams.filter((t) => t.statusOverride !== 'Incomplete').length;
 
@@ -100,6 +107,7 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
     { id: 'overview', label: 'Overview' },
     { id: 'teams', label: 'Teams' },
     { id: 'schedule', label: 'Schedule' },
+    { id: 'live-scoring', label: 'Live Scoring' },
     { id: 'points', label: 'Points Table' },
     { id: 'stats', label: 'Stats' },
     { id: 'settings', label: 'Settings' },
@@ -426,7 +434,36 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
                 {displayTeams.length} of {tournament.maxTeams} teams added · {completeSquadsCount} squads complete
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {availableExistingTeams.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Assign existing team"
+                    value={assignTeamId}
+                    onChange={(e) => setAssignTeamId(e.target.value)}
+                    className="px-3 py-2 rounded bg-surface border border-outline-variant text-body-md font-body text-on-surface"
+                  >
+                    <option value="">Select existing team...</option>
+                    {availableExistingTeams.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.code})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!assignTeamId}
+                    onClick={() => {
+                      if (!assignTeamId) return;
+                      updateTeam(assignTeamId, { tournamentId: tournament.id });
+                      setAssignTeamId('');
+                    }}
+                    className="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface hover:bg-surface-subtle font-body text-label-md cursor-pointer disabled:opacity-50"
+                  >
+                    Assign
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={handleCsvImport}
@@ -458,7 +495,28 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
             </div>
           )}
 
-          <section aria-label="Team cards" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+          {displayTeams.length === 0 ? (
+            <section className="bg-surface border border-dashed border-outline-variant rounded p-10 text-center flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-surface-subtle text-on-surface-variant flex items-center justify-center">
+                <Icon name="groups" className="text-[24px]" />
+              </div>
+              <div className="flex flex-col gap-1 max-w-md">
+                <h3 className="font-headline text-headline-md text-on-surface">No teams added yet</h3>
+                <p className="font-body text-body-md text-on-surface-variant">
+                  Only teams assigned to {tournament.name} appear here. Add a new team or assign an existing team above.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover cursor-pointer font-body text-label-md"
+              >
+                <Icon name="add" className="text-[18px]" />
+                <span>Add first team</span>
+              </button>
+            </section>
+          ) : (
+            <section aria-label="Team cards" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
             {displayTeams.map((tm) => {
               const captainName = tm.managerContact.split('•')[0]?.trim() || 'Team Captain';
               const actualPlayersCount = players.filter((p) => p.teamId === tm.id).length;
@@ -518,6 +576,7 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
               );
             })}
           </section>
+          )}
         </>
       )}
 
@@ -551,36 +610,252 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-outline-variant rounded">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-surface-subtle border-b border-outline-variant">
-                <tr>
-                  <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Match</th>
-                  <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Stage</th>
-                  <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Fixture</th>
-                  <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Date &amp; Time</th>
-                  <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Ground</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant">
-                {fixtures.map((fx) => (
-                  <tr key={fx.id} className="hover:bg-surface-subtle">
-                    <td className="px-4 py-3 font-mono text-mono-sm text-on-surface">{fx.matchCode}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant">{fx.stage}</td>
-                    <td className="px-4 py-3 font-body text-title-md text-on-surface">{fx.title}</td>
-                    <td className="px-4 py-3 font-body text-body-sm text-on-surface tabular-nums">
-                      {fx.dateLabel} · {fx.timeSlot}
-                    </td>
-                    <td className="px-4 py-3 font-body text-body-md text-on-surface">{fx.ground}</td>
+          {tournamentFixtures.length === 0 ? (
+            <div className="border border-dashed border-outline-variant rounded p-8 text-center flex flex-col items-center gap-3">
+              <Icon name="calendar_month" className="text-[28px] text-on-surface-variant" />
+              <div className="flex flex-col gap-1">
+                <h3 className="font-headline text-headline-md text-on-surface">No fixtures scheduled yet</h3>
+                <p className="font-body text-body-md text-on-surface-variant">
+                  Configure rounds and dates in Schedule Configuration to generate fixtures for {tournament.name}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate({ page: 'schedule-config', tournamentId: tournament.id })}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover cursor-pointer font-body text-label-md"
+              >
+                <Icon name="tune" className="text-[18px]" />
+                <span>Configure Schedule</span>
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto border border-outline-variant rounded">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-surface-subtle border-b border-outline-variant">
+                  <tr>
+                    <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Match</th>
+                    <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Stage</th>
+                    <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Fixture</th>
+                    <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Date &amp; Time</th>
+                    <th className="px-4 py-3 font-body text-label-md text-on-surface-variant">Ground</th>
+                    <th className="px-4 py-3 font-body text-label-md text-on-surface-variant text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {tournamentFixtures.map((fx) => (
+                    <tr key={fx.id} className="hover:bg-surface-subtle">
+                      <td className="px-4 py-3 font-mono text-mono-sm text-on-surface">{fx.matchCode}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface-variant">{fx.stage}</td>
+                      <td className="px-4 py-3 font-body text-title-md text-on-surface">{fx.title}</td>
+                      <td className="px-4 py-3 font-body text-body-sm text-on-surface tabular-nums">
+                        {fx.dateLabel} · {fx.timeSlot}
+                      </td>
+                      <td className="px-4 py-3 font-body text-body-md text-on-surface">{fx.ground}</td>
+                      <td className="px-4 py-3 text-right">
+                        {fx.teamAId && fx.teamBId ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const m = startMatchFromFixture(fx.id);
+                              if (m) navigate({ page: 'match-setup', matchId: m.id });
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-hover font-body text-label-sm cursor-pointer"
+                          >
+                            <Icon name="play_arrow" className="text-[15px]" />
+                            <span>Start Match</span>
+                          </button>
+                        ) : (
+                          <span className="font-body text-body-sm text-on-surface-variant">Placeholder</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 
-      {/* TAB 4: POINTS TABLE */}
+      {/* TAB 4: LIVE SCORING */}
+      {activeTab === 'live-scoring' && (
+        <section className="bg-surface border border-outline-variant rounded p-6 flex flex-col gap-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-headline text-headline-md text-on-surface">Live Scoring &amp; Match Centre</h2>
+              <p className="font-body text-body-md text-on-surface-variant">
+                Launch ball-by-ball scoring, match setup, innings breaks, or results for {tournament.name}.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('schedule')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-surface border border-outline-variant text-on-surface hover:bg-surface-subtle cursor-pointer"
+            >
+              <Icon name="calendar_month" className="text-[18px]" />
+              <span className="font-body text-label-md">View Schedule</span>
+            </button>
+          </div>
+
+          {tournamentMatches.length === 0 && tournamentFixtures.filter((f) => f.teamAId && f.teamBId).length === 0 ? (
+            <div className="border border-dashed border-outline-variant rounded p-8 text-center flex flex-col items-center gap-3">
+              <Icon name="scoreboard" className="text-[28px] text-on-surface-variant" />
+              <div className="flex flex-col gap-1">
+                <h3 className="font-headline text-headline-md text-on-surface">No active matches yet</h3>
+                <p className="font-body text-body-md text-on-surface-variant">
+                  Generate fixtures in the Schedule tab or start scoring once a match is scheduled for {tournament.name}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('schedule')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover cursor-pointer font-body text-label-md"
+              >
+                <Icon name="tune" className="text-[18px]" />
+                <span>Go to Schedule</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {tournamentMatches.map((m) => {
+                const isLive = m.status === 'live';
+                const isBreak = m.status === 'innings-break';
+                const isDone = m.status === 'completed';
+                const overs1 = `${Math.floor(m.innings1.legalBalls / 6)}.${m.innings1.legalBalls % 6}`;
+                const overs2 = `${Math.floor(m.innings2.legalBalls / 6)}.${m.innings2.legalBalls % 6}`;
+
+                return (
+                  <article
+                    key={m.id}
+                    className="border border-outline-variant rounded p-4 flex flex-col justify-between gap-3 bg-surface-subtle/40"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-mono text-mono-sm text-on-surface-variant">
+                          {m.matchNumber} · {m.ground}
+                        </span>
+                        <h3 className="font-body text-title-md text-on-surface">
+                          {m.teamAName} vs {m.teamBName}
+                        </h3>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-body text-label-sm uppercase ${
+                          isLive
+                            ? 'bg-red-container text-on-red-container'
+                            : isBreak
+                              ? 'bg-amber-container text-on-amber-container'
+                              : isDone
+                                ? 'bg-primary-container text-on-primary-container'
+                                : 'bg-surface-subtle text-on-surface-variant'
+                        }`}
+                      >
+                        {m.status}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1 font-mono text-mono-sm text-on-surface tabular-nums">
+                      <div className="flex items-center justify-between">
+                        <span>{m.innings1.battingTeam}</span>
+                        <span>
+                          {m.innings1.runs}/{m.innings1.wickets} ({overs1} ov)
+                        </span>
+                      </div>
+                      {(m.currentInnings === 2 || m.innings2.runs > 0 || m.innings2.legalBalls > 0) && (
+                        <div className="flex items-center justify-between">
+                          <span>{m.innings2.battingTeam}</span>
+                          <span>
+                            {m.innings2.runs}/{m.innings2.wickets} ({overs2} ov)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">
+                      {isLive && (
+                        <button
+                          type="button"
+                          onClick={() => navigate({ page: 'live-scoring', matchId: m.id })}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover font-body text-label-md cursor-pointer"
+                        >
+                          <Icon name="scoreboard" className="text-[16px]" />
+                          <span>Open Scoring Console</span>
+                        </button>
+                      )}
+                      {isBreak && (
+                        <button
+                          type="button"
+                          onClick={() => navigate({ page: 'innings-break', matchId: m.id })}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-amber-highlight text-on-amber-highlight font-body text-label-md cursor-pointer"
+                        >
+                          <span>Innings Break</span>
+                        </button>
+                      )}
+                      {m.status === 'upcoming' && (
+                        <button
+                          type="button"
+                          onClick={() => navigate({ page: 'match-setup', matchId: m.id })}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover font-body text-label-md cursor-pointer"
+                        >
+                          <span>Match Setup &amp; Toss</span>
+                        </button>
+                      )}
+                      {isDone && (
+                        <button
+                          type="button"
+                          onClick={() => navigate({ page: 'match-result', matchId: m.id })}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface border border-outline-variant text-on-surface hover:bg-surface-subtle font-body text-label-md cursor-pointer"
+                        >
+                          <span>View Result</span>
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+              {tournamentFixtures
+                .filter(
+                  (fx) =>
+                    fx.teamAId &&
+                    fx.teamBId &&
+                    !tournamentMatches.some((m) => m.id === `match-${fx.id}` || m.matchNumber === fx.matchCode),
+                )
+                .map((fx) => (
+                  <article
+                    key={fx.id}
+                    className="border border-dashed border-outline-variant rounded p-4 flex flex-col justify-between gap-3 bg-surface"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-mono text-mono-sm text-on-surface-variant">
+                          {fx.matchCode} · {fx.ground}
+                        </span>
+                        <h3 className="font-body text-title-md text-on-surface">{fx.title}</h3>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-surface-subtle text-on-surface-variant font-body text-label-sm">
+                        {fx.dateLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-end pt-2 border-t border-outline-variant">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const m = startMatchFromFixture(fx.id);
+                          if (m) navigate({ page: 'match-setup', matchId: m.id });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover font-body text-label-md cursor-pointer"
+                      >
+                        <Icon name="play_arrow" className="text-[16px]" />
+                        <span>Start Match Setup</span>
+                      </button>
+                    </div>
+                  </article>
+                ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 5: POINTS TABLE */}
       {activeTab === 'points' && (
         <section className="bg-surface border border-outline-variant rounded overflow-hidden shadow-sm">
           <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
@@ -601,27 +876,71 @@ export function TournamentDetailPage({ tournamentId, initialTab = 'overview' }: 
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {displayTeams.map((tm, idx) => {
-                  const m = idx < 4 ? 3 : 2;
-                  const w = Math.max(0, 3 - Math.floor(idx / 2));
-                  const l = Math.max(0, m - w);
-                  const nrr = (1.42 - idx * 0.44).toFixed(3);
-                  return (
-                    <tr key={tm.id} className="hover:bg-surface-subtle">
-                      <td className="px-5 py-3.5 font-mono text-mono-sm text-on-surface-variant">{idx + 1}</td>
-                      <td className="px-5 py-3.5 font-body text-title-md text-on-surface">
-                        {tm.name} <span className="font-mono text-mono-sm text-on-surface-variant">({tm.code})</span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-body text-body-md">{m}</td>
-                      <td className="px-4 py-3.5 text-right font-body text-body-md">{w}</td>
-                      <td className="px-4 py-3.5 text-right font-body text-body-md">{l}</td>
-                      <td className="px-4 py-3.5 text-right font-body text-title-md text-primary">{w * 2}</td>
-                      <td className="px-5 py-3.5 text-right font-mono text-mono-sm">
-                        {Number(nrr) >= 0 ? `+${nrr}` : nrr}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {(() => {
+                  const completedMatches = tournamentMatches.filter((m) => m.status === 'completed');
+                  const rows = displayTeams
+                    .map((tm) => {
+                      let played = 0;
+                      let won = 0;
+                      let lost = 0;
+                      let tied = 0;
+                      let runsFor = 0;
+                      let ballsFor = 0;
+                      let runsAgainst = 0;
+                      let ballsAgainst = 0;
+
+                      for (const m of completedMatches) {
+                        const isA = m.teamAId === tm.id;
+                        const isB = m.teamBId === tm.id;
+                        if (!isA && !isB) continue;
+                        played += 1;
+
+                        const inn1TeamIsTm = m.innings1.battingTeam === tm.name;
+                        const tmInn = inn1TeamIsTm ? m.innings1 : m.innings2;
+                        const oppInn = inn1TeamIsTm ? m.innings2 : m.innings1;
+
+                        runsFor += tmInn.runs;
+                        ballsFor += Math.max(1, tmInn.legalBalls);
+                        runsAgainst += oppInn.runs;
+                        ballsAgainst += Math.max(1, oppInn.legalBalls);
+
+                        if (m.result?.outcomeType === 'tie' || m.result?.outcomeType === 'no-result') {
+                          tied += 1;
+                        } else if (m.result?.winnerName === tm.name) {
+                          won += 1;
+                        } else {
+                          lost += 1;
+                        }
+                      }
+
+                      const nrrNum =
+                        played > 0
+                          ? (runsFor * 6) / Math.max(1, ballsFor) - (runsAgainst * 6) / Math.max(1, ballsAgainst)
+                          : 0;
+                      const pts = won * 2 + tied;
+                      return { tm, played, won, lost, pts, nrrNum };
+                    })
+                    .sort((a, b) => b.pts - a.pts || b.nrrNum - a.nrrNum);
+
+                  return rows.map(({ tm, played, won, lost, pts, nrrNum }, idx) => {
+                    const nrr = nrrNum.toFixed(3);
+                    return (
+                      <tr key={tm.id} className="hover:bg-surface-subtle">
+                        <td className="px-5 py-3.5 font-mono text-mono-sm text-on-surface-variant">{idx + 1}</td>
+                        <td className="px-5 py-3.5 font-body text-title-md text-on-surface">
+                          {tm.name} <span className="font-mono text-mono-sm text-on-surface-variant">({tm.code})</span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-body text-body-md">{played}</td>
+                        <td className="px-4 py-3.5 text-right font-body text-body-md">{won}</td>
+                        <td className="px-4 py-3.5 text-right font-body text-body-md">{lost}</td>
+                        <td className="px-4 py-3.5 text-right font-body text-title-md text-primary">{pts}</td>
+                        <td className="px-5 py-3.5 text-right font-mono text-mono-sm">
+                          {nrrNum >= 0 ? `+${nrr}` : nrr}
+                        </td>
+                      </tr>
+                    );
+                  });
+                })()}
               </tbody>
             </table>
           </div>

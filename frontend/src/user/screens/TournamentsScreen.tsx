@@ -13,10 +13,24 @@ const FILTERS: { key: TourneyFilter; label: string }[] = [
 ];
 
 export const TournamentsScreen: React.FC = () => {
-  const { openTournament, navigate } = useApp();
+  const { openTournament, navigate, liveTournaments } = useApp();
   const [filter, setFilter] = useState<TourneyFilter>('all');
 
-  const list = Object.values(TOURNAMENTS).filter((t) => filter === 'all' || t.status === filter);
+  const sourceList =
+    liveTournaments.length > 0
+      ? liveTournaments.map((t) => ({
+          id: t.id,
+          name: t.name,
+          format: t.format,
+          status: (t.status === 'live' || t.status === 'completed' ? t.status : 'upcoming') as 'live' | 'upcoming' | 'completed',
+          teamsCount: 0,
+          structure: `${t.oversPerSide} Overs`,
+          datesSummary: t.dateRange,
+          iconName: 'emoji_events',
+        }))
+      : Object.values(TOURNAMENTS);
+
+  const list = sourceList.filter((t) => filter === 'all' || t.status === filter);
 
   return (
     <AppShell activeTab="tournaments">
