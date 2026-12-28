@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useApp } from '../context/AppContext';
-import { PLAYERS, TEAMS, TOURNAMENTS } from '../data/cricketData';
 
 type SearchScope = 'all' | 'teams' | 'players' | 'matches' | 'tournaments';
 
@@ -24,35 +23,53 @@ export const SearchScreen: React.FC = () => {
     openTournament,
     addRecentSearch,
     clearRecentSearches,
+    liveTeams,
+    liveTournaments,
+    liveLeaderboards,
   } = useApp();
 
-  const [query, setQuery] = useState('Royal');
+  const [query, setQuery] = useState('');
   const [scope, setScope] = useState<SearchScope>('all');
 
   const trimmedQuery = query.trim().toLowerCase();
 
   const filteredTeams = useMemo(() => {
-    const all = Object.values(TEAMS);
-    if (!trimmedQuery) return all;
-    return all.filter(
+    if (!trimmedQuery) return liveTeams;
+    return liveTeams.filter(
       (t) =>
         t.name.toLowerCase().includes(trimmedQuery) ||
         t.shortCode.toLowerCase().includes(trimmedQuery) ||
         t.tournamentName.toLowerCase().includes(trimmedQuery) ||
         t.groupName.toLowerCase().includes(trimmedQuery)
     );
-  }, [trimmedQuery]);
+  }, [liveTeams, trimmedQuery]);
 
   const filteredPlayers = useMemo(() => {
-    const all = Object.values(PLAYERS);
+    const all = [
+      ...liveLeaderboards.orangeCap.map((p) => ({
+        id: p.playerId,
+        name: p.name,
+        teamName: 'Batter',
+        role: 'Batter',
+        avatarUrl: '',
+        roleLabel: `${p.runs} runs`,
+      })),
+      ...liveLeaderboards.purpleCap.map((p) => ({
+        id: p.playerId,
+        name: p.name,
+        teamName: 'Bowler',
+        role: 'Bowler',
+        avatarUrl: '',
+        roleLabel: `${p.wickets} wkts`,
+      })),
+    ];
     if (!trimmedQuery) return all.slice(0, 6);
     return all.filter(
       (p) =>
         p.name.toLowerCase().includes(trimmedQuery) ||
-        p.teamName.toLowerCase().includes(trimmedQuery) ||
         p.role.toLowerCase().includes(trimmedQuery)
     );
-  }, [trimmedQuery]);
+  }, [liveLeaderboards, trimmedQuery]);
 
   const filteredMatches = useMemo(() => {
     if (!trimmedQuery) return matches;
@@ -67,15 +84,24 @@ export const SearchScreen: React.FC = () => {
   }, [matches, trimmedQuery]);
 
   const filteredTournaments = useMemo(() => {
-    const all = Object.values(TOURNAMENTS);
-    if (!trimmedQuery) return all;
-    return all.filter(
+    const mapped = liveTournaments.map((t) => ({
+      id: t.id,
+      name: t.name,
+      format: t.format,
+      structure: `${t.oversPerSide} Overs`,
+      teamsCount: liveTeams.filter((tm) => tm.tournamentId === t.id).length,
+      datesSummary: t.dateRange,
+      status: t.status,
+      iconName: 'emoji_events',
+    }));
+    if (!trimmedQuery) return mapped;
+    return mapped.filter(
       (t) =>
         t.name.toLowerCase().includes(trimmedQuery) ||
         t.format.toLowerCase().includes(trimmedQuery) ||
         t.structure.toLowerCase().includes(trimmedQuery)
     );
-  }, [trimmedQuery]);
+  }, [liveTournaments, liveTeams, trimmedQuery]);
 
   const showTeams = (scope === 'all' || scope === 'teams') && filteredTeams.length > 0;
   const showPlayers = (scope === 'all' || scope === 'players') && filteredPlayers.length > 0;

@@ -4,8 +4,46 @@ import { useApp } from '../context/AppContext';
 import { PLAYERS, TEAMS } from '../data/cricketData';
 
 export const TeamDetailScreen: React.FC = () => {
-  const { route, prefs, toggleDarkMode, toggleFollowTeam, goBack, openPlayer, openMatch } = useApp();
-  const team = TEAMS[route.teamId] || TEAMS.rr;
+  const { route, prefs, toggleDarkMode, toggleFollowTeam, goBack, openPlayer, openMatch, liveTeams, matches } = useApp();
+  const liveTeam = liveTeams.find((t) => t.id === route.teamId);
+  const staticTeam = TEAMS[route.teamId];
+  const team = liveTeam
+    ? {
+        id: liveTeam.id,
+        shortCode: liveTeam.shortCode,
+        name: liveTeam.name,
+        captain: liveTeam.captain,
+        homeGround: liveTeam.homeGround,
+        tournamentId: liveTeam.tournamentId,
+        tournamentName: liveTeam.tournamentName,
+        groupName: liveTeam.groupName,
+        squadCount: liveTeam.squadCount,
+        squadIds: staticTeam?.squadIds ?? [],
+        fixtures: matches
+          .filter((m) => m.teamAId === liveTeam.id || m.teamBId === liveTeam.id)
+          .map((m) => ({
+            id: m.id,
+            matchId: m.id,
+            opponent: m.teamAId === liveTeam.id ? m.teamBName : m.teamAName,
+            dateAndVenue: `${m.dateText} • ${m.venue}`,
+            status: (m.status === 'completed' ? 'won' : 'upcoming') as 'upcoming' | 'won' | 'lost',
+            badgeLabel: m.status.toUpperCase(),
+            resultLine: m.statusText,
+          })),
+      }
+    : staticTeam ?? {
+        id: route.teamId,
+        shortCode: 'TM',
+        name: 'Team Not Found',
+        captain: 'TBD',
+        homeGround: 'TBD',
+        tournamentId: '',
+        tournamentName: 'League',
+        groupName: 'Group A',
+        squadCount: 0,
+        squadIds: [],
+        fixtures: [],
+      };
   const isFollowing = prefs.followedTeamIds.includes(team.id);
 
   const squadPlayers = team.squadIds.map((id) => PLAYERS[id]).filter(Boolean);
