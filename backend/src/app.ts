@@ -49,13 +49,15 @@ export function createApp() {
   app.use('/api/public', publicRouter);
   app.use('/api/user', userRouter);
 
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
-  if (fs.existsSync(frontendDist)) {
-    app.use(express.static(frontendDist));
-    app.get(/^(?!\/api\/).*/, (_req, res) => {
-      res.sendFile(path.join(frontendDist, 'index.html'));
-    });
+  if (!process.env.NETLIFY && !process.env.AWS_LAMBDA_FUNCTION_NAME && typeof import.meta.url === 'string') {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
+    if (fs.existsSync(frontendDist)) {
+      app.use(express.static(frontendDist));
+      app.get(/^(?!\/api\/).*/, (_req, res) => {
+        res.sendFile(path.join(frontendDist, 'index.html'));
+      });
+    }
   }
 
   return app;

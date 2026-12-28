@@ -252,8 +252,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Ignore SSE errors when offline
     }
 
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      fetch('/api/public/matches')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { initialized?: boolean; matches?: Match[] } | null) => {
+          if (active && data?.initialized && Array.isArray(data.matches) && data.matches.length > 0) {
+            setMatches(data.matches);
+          }
+        })
+        .catch(() => {
+          // Ignore transient polling errors
+        });
+      void refreshDirectory();
+    }, 5000);
+
     return () => {
       active = false;
+      window.clearInterval(pollTimer);
       eventSource?.close();
     };
   }, []);
