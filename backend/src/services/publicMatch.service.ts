@@ -93,6 +93,17 @@ export async function getPublicTeams() {
       tournamentName: tourneyNameById.get(tm.tournamentId) ?? 'League',
       groupName: tm.groupName,
       squadCount: squad.length,
+      players: squad.map((p) => ({
+        id: p.id,
+        name: p.name,
+        jersey: p.jersey,
+        role: p.role,
+        battingStyle: p.battingStyle,
+        bowlingStyle: p.bowlingStyle,
+        isCaptain: p.isCaptain,
+        isViceCaptain: p.isViceCaptain,
+        avatarUrl: p.avatarUrl ?? '',
+      })),
     };
   });
 }

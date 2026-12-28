@@ -46,7 +46,29 @@ export const TeamDetailScreen: React.FC = () => {
       };
   const isFollowing = prefs.followedTeamIds.includes(team.id);
 
-  const squadPlayers = team.squadIds.map((id) => PLAYERS[id]).filter(Boolean);
+  const squadPlayers: {
+    id: string;
+    name: string;
+    role: 'Batter' | 'Bowler' | 'All-rounder' | 'Wicket-keeper';
+    roleLabel: string;
+    battingStyle: string;
+    bowlingStyle: string;
+    isCaptain?: boolean;
+    isWicketKeeper?: boolean;
+    avatarUrl: string;
+  }[] = liveTeam?.players
+    ? liveTeam.players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        role: p.role as 'Batter' | 'Bowler' | 'All-rounder' | 'Wicket-keeper',
+        roleLabel: p.role,
+        battingStyle: p.battingStyle,
+        bowlingStyle: p.bowlingStyle,
+        isCaptain: p.isCaptain,
+        isWicketKeeper: p.role === 'Wicket-keeper',
+        avatarUrl: p.avatarUrl ?? '',
+      }))
+    : team.squadIds.map((id) => PLAYERS[id]).filter(Boolean);
   const batters = squadPlayers.filter((p) => p.role === 'Batter');
   const keepersAndAllRounders = squadPlayers.filter((p) => p.role === 'Wicket-keeper' || p.role === 'All-rounder');
   const bowlers = squadPlayers.filter((p) => p.role === 'Bowler');

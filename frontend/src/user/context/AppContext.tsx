@@ -33,6 +33,17 @@ export interface PublicTeamSummary {
   tournamentName: string;
   groupName: string;
   squadCount: number;
+  players?: {
+    id: string;
+    name: string;
+    jersey: number;
+    role: string;
+    battingStyle: string;
+    bowlingStyle: string;
+    isCaptain?: boolean;
+    isViceCaptain?: boolean;
+    avatarUrl?: string;
+  }[];
 }
 
 export interface PublicLeaderboards {
