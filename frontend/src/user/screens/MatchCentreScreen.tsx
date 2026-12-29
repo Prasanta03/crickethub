@@ -21,6 +21,52 @@ export const MatchCentreScreen: React.FC = () => {
   const [selectedInningsIdx, setSelectedInningsIdx] = useState(0);
   const [commFilter, setCommFilter] = useState<'all' | 'boundaries' | 'wickets'>('all');
 
+  if (!match) {
+    return (
+      <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background">
+        <header className="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+          <div className="max-w-5xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Back to Matches"
+              className="w-9 h-9 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface flex items-center justify-center shrink-0 cursor-pointer hover:bg-light-outline-variant/60 dark:hover:bg-dark-outline-variant/60 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                arrow_back
+              </span>
+            </button>
+            <span className="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Match Centre
+            </span>
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label="Toggle dark mode"
+              className="w-9 h-9 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface flex items-center justify-center cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {prefs.darkMode ? 'light_mode' : 'dark_mode'}
+              </span>
+            </button>
+          </div>
+        </header>
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 py-12 flex flex-col items-center justify-center gap-3 text-center">
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {matches.length === 0 ? 'Loading match details...' : 'Match not found.'}
+          </p>
+          <button
+            type="button"
+            onClick={goBack}
+            className="px-4 py-2 rounded-full bg-primary text-on-primary font-body text-label-md cursor-pointer"
+          >
+            Back to Matches
+          </button>
+        </main>
+      </div>
+    );
+  }
+
   const isLive = match.status === 'live';
   const isCompleted = match.status === 'completed';
   const activeInnings = match.innings[selectedInningsIdx] || match.innings[0];
