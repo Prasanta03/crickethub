@@ -13,7 +13,7 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
   const { teams, players, tournaments, addPlayer, updatePlayer, removePlayer, navigate } = useArena();
 
   const team = teams.find((t) => t.id === teamId) ?? teams[0];
-  const tournament = tournaments.find((t) => t.id === team.tournamentId) ?? tournaments[0];
+  const tournament = tournaments.find((t) => t.id === team.tournamentId);
   const teamPlayers = useMemo(() => players.filter((p) => p.teamId === team.id), [players, team.id]);
 
   // Add/Edit Player Modal
@@ -27,6 +27,9 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
 
   // Existing Player & Bulk Upload modals
   const [existingOpen, setExistingOpen] = useState(false);
+  const [existingSearch, setExistingSearch] = useState('');
+  const [existingRole, setExistingRole] = useState<'All' | PlayerRole>('All');
+  const [selectedExistingIds, setSelectedExistingIds] = useState<string[]>([]);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
 
   const openAddModal = () => {
@@ -110,7 +113,38 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
     setBulkMessage(`Imported Kabir Sengupta (#${nextJersey}) into ${team.name}.`);
   };
 
-  const otherPlayers = players.filter((p) => p.teamId !== team.id);
+  const otherPlayers = useMemo(() => {
+    const existingNamesInTeam = new Set(teamPlayers.map((tp) => tp.name.toLowerCase()));
+    return players.filter((p) => p.teamId !== team.id && !existingNamesInTeam.has(p.name.toLowerCase()));
+  }, [players, team.id, teamPlayers]);
+
+  const filteredOtherPlayers = useMemo(() => {
+    const q = existingSearch.trim().toLowerCase();
+    return otherPlayers.filter((p) => {
+      if (existingRole !== 'All' && p.role !== existingRole) return false;
+      if (!q) return true;
+      const fromTeam = teams.find((t) => t.id === p.teamId)?.name.toLowerCase() ?? '';
+      return p.name.toLowerCase().includes(q) || p.role.toLowerCase().includes(q) || fromTeam.includes(q);
+    });
+  }, [otherPlayers, existingSearch, existingRole, teams]);
+
+  const addExistingPlayerToSquad = (p: Player, usedJerseys: Set<number>) => {
+    let jersey = p.jersey;
+    if (usedJerseys.has(jersey)) {
+      jersey = Math.max(10, ...Array.from(usedJerseys)) + 1;
+    }
+    usedJerseys.add(jersey);
+    addPlayer({
+      name: p.name,
+      jersey,
+      role: p.role,
+      battingStyle: p.battingStyle,
+      bowlingStyle: p.bowlingStyle,
+      teamId: team.id,
+      avatarUrl: p.avatarUrl,
+      avg: p.avg,
+    });
+  };
   const initials = team.name
     .split(' ')
     .slice(0, 2)
@@ -120,7 +154,7 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
   const squadCountDisplay = Math.max(teamPlayers.length, team.squadTarget ?? teamPlayers.length);
 
   return (
-    <Shell activeNav="teams" tournamentLabelOverride={tournament.name}>
+    <Shell activeNav="teams" tournamentLabelOverride={tournament?.name ?? 'Independent'}>
       {/* Back Link */}
       <div>
         <button
@@ -149,7 +183,7 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
               </span>
             </div>
             <p className="font-body text-body-md text-on-surface-variant">
-              {tournament.name} · {team.group} · Home ground: {team.homeGround}
+              {tournament?.name ?? 'Independent'} · {team.group} · Home ground: {team.homeGround}
             </p>
           </div>
         </div>
@@ -457,11 +491,16 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
           <div
             role="dialog"
             aria-modal="true"
-            className="bg-surface border border-outline-variant rounded shadow-xl w-full max-w-md p-6 flex flex-col gap-4"
+            className="bg-surface border border-outline-variant rounded shadow-xl w-full max-w-lg p-6 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <header className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md text-on-surface">Add existing player</h2>
+            <header className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-headline text-headline-md text-on-surface">Add existing players</h2>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  {otherPlayers.length} player{otherPlayers.length === 1 ? '' : 's'} available from other squads
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setExistingOpen(false)}
@@ -470,44 +509,100 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
                 <Icon name="close" />
               </button>
             </header>
-            <div className="max-h-72 overflow-y-auto divide-y divide-outline-variant border border-outline-variant rounded">
-              {otherPlayers.slice(0, 8).map((p) => {
-                const fromTeam = teams.find((t) => t.id === p.teamId)?.name ?? 'Free Agent';
-                return (
-                  <div key={p.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-body text-title-md text-on-surface">{p.name}</div>
-                      <div className="font-body text-body-sm text-on-surface-variant">
-                        {p.role} · {fromTeam}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const freeJersey =
-                          teamPlayers.some((tp) => tp.jersey === p.jersey)
-                            ? Math.max(10, ...teamPlayers.map((tp) => tp.jersey)) + 1
-                            : p.jersey;
-                        addPlayer({
-                          name: p.name,
-                          jersey: freeJersey,
-                          role: p.role,
-                          battingStyle: p.battingStyle,
-                          bowlingStyle: p.bowlingStyle,
-                          teamId: team.id,
-                          avatarUrl: p.avatarUrl,
-                          avg: p.avg,
-                        });
-                        setExistingOpen(false);
-                      }}
-                      className="px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-hover text-label-sm cursor-pointer"
-                    >
-                      Add
-                    </button>
-                  </div>
-                );
-              })}
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="search"
+                value={existingSearch}
+                onChange={(e) => setExistingSearch(e.target.value)}
+                placeholder="Search player name or team..."
+                aria-label="Search existing players"
+                className="flex-1 px-3 py-2 rounded bg-surface-subtle border border-outline-variant text-body-md font-body text-on-surface focus:outline-none focus:border-primary"
+              />
+              <select
+                aria-label="Filter by role"
+                value={existingRole}
+                onChange={(e) => setExistingRole(e.target.value as 'All' | PlayerRole)}
+                className="px-3 py-2 rounded bg-surface-subtle border border-outline-variant text-body-md font-body text-on-surface focus:outline-none focus:border-primary"
+              >
+                <option value="All">All roles</option>
+                <option value="Batter">Batter</option>
+                <option value="Bowler">Bowler</option>
+                <option value="All-rounder">All-rounder</option>
+                <option value="Wicket-keeper">Wicket-keeper</option>
+              </select>
             </div>
+
+            <div className="max-h-80 overflow-y-auto divide-y divide-outline-variant border border-outline-variant rounded">
+              {filteredOtherPlayers.length === 0 ? (
+                <div className="p-6 text-center font-body text-body-sm text-on-surface-variant">
+                  {otherPlayers.length === 0
+                    ? 'No players in other teams yet. Use "Add player" to create one.'
+                    : 'No players match your search.'}
+                </div>
+              ) : (
+                filteredOtherPlayers.map((p) => {
+                  const fromTeam = teams.find((t) => t.id === p.teamId)?.name ?? 'Free Agent';
+                  const checked = selectedExistingIds.includes(p.id);
+                  return (
+                    <div key={p.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-surface-subtle/50">
+                      <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedExistingIds((prev) =>
+                              e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id),
+                            )
+                          }
+                          className="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-body text-title-md text-on-surface truncate">
+                            {p.name} <span className="font-mono text-mono-sm text-on-surface-variant">#{p.jersey}</span>
+                          </div>
+                          <div className="font-body text-body-sm text-on-surface-variant truncate">
+                            {p.role} · {fromTeam}
+                          </div>
+                        </div>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const usedJerseys = new Set(teamPlayers.map((tp) => tp.jersey));
+                          addExistingPlayerToSquad(p, usedJerseys);
+                          setSelectedExistingIds((prev) => prev.filter((id) => id !== p.id));
+                        }}
+                        className="px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-hover text-label-sm cursor-pointer shrink-0"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {selectedExistingIds.length > 0 && (
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-outline-variant">
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  {selectedExistingIds.length} player{selectedExistingIds.length === 1 ? '' : 's'} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const usedJerseys = new Set(teamPlayers.map((tp) => tp.jersey));
+                    const picked = otherPlayers.filter((p) => selectedExistingIds.includes(p.id));
+                    picked.forEach((p) => addExistingPlayerToSquad(p, usedJerseys));
+                    setSelectedExistingIds([]);
+                    setExistingOpen(false);
+                  }}
+                  className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover font-body text-label-md cursor-pointer"
+                >
+                  Add {selectedExistingIds.length} selected
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
