@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { MatchCard } from '../components/MatchCard';
 import { useApp } from '../context/AppContext';
@@ -11,10 +11,21 @@ export const MatchesScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<MatchFilterTab>('live');
   const [tourneyFilter, setTourneyFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
+  const hasAutoSelectedRef = useRef(false);
 
   const liveCount = matches.filter((m) => m.status === 'live').length;
   const upcomingCount = matches.filter((m) => m.status === 'upcoming').length;
   const resultsCount = matches.filter((m) => m.status === 'completed').length;
+
+  useEffect(() => {
+    if (hasAutoSelectedRef.current || matches.length === 0) return;
+    hasAutoSelectedRef.current = true;
+    if (liveCount === 0 && upcomingCount > 0) {
+      setActiveTab('upcoming');
+    } else if (liveCount === 0 && upcomingCount === 0 && resultsCount > 0) {
+      setActiveTab('results');
+    }
+  }, [matches.length, liveCount, upcomingCount, resultsCount]);
 
   const dateOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -26,13 +37,21 @@ export const MatchesScreen: React.FC = () => {
     return Array.from(seen.entries()).map(([dateText, label]) => ({ dateText, label }));
   }, [matches]);
 
-  const filteredMatches = matches.filter((m) => {
-    const statusTarget = activeTab === 'results' ? 'completed' : activeTab;
-    if (m.status !== statusTarget) return false;
-    if (tourneyFilter !== 'all' && m.tournamentId !== tourneyFilter) return false;
-    if (activeDate !== 'all' && m.dateText !== activeDate) return false;
-    return true;
-  });
+  const todayLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+
+  const filteredMatches = matches
+    .filter((m) => {
+      const statusTarget = activeTab === 'results' ? 'completed' : activeTab;
+      if (m.status !== statusTarget) return false;
+      if (tourneyFilter !== 'all' && m.tournamentId !== tourneyFilter) return false;
+      if (activeDate !== 'all' && m.dateText !== activeDate) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const aToday = a.dateText.includes(todayLabel) ? 0 : 1;
+      const bToday = b.dateText.includes(todayLabel) ? 0 : 1;
+      return aToday - bToday;
+    });
 
   const handleRefresh = async () => {
     setIsLoading(true);
