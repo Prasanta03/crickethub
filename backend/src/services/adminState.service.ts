@@ -351,7 +351,14 @@ export async function setAdminState(next: AdminPersistedState): Promise<AdminPer
         },
       });
 
-      const pub = mapAdminMatchToPublic(m);
+      const teamPlayers = await tx.player.findMany({
+      where: { teamId: { in: [m.teamAId, m.teamBId] } },
+      orderBy: { sortOrder: 'asc' },
+    });
+    const pub = mapAdminMatchToPublic(m, {
+      teamA: teamPlayers.filter((p) => p.teamId === m.teamAId),
+      teamB: teamPlayers.filter((p) => p.teamId === m.teamBId),
+    });
       await tx.publicMatch.upsert({
         where: { id: pub.id },
         create: {
@@ -417,7 +424,14 @@ export async function updateAdminMatch(matchId: string, m: MatchRecord): Promise
       },
     });
 
-    const pub = mapAdminMatchToPublic(m);
+    const teamPlayers = await tx.player.findMany({
+      where: { teamId: { in: [m.teamAId, m.teamBId] } },
+      orderBy: { sortOrder: 'asc' },
+    });
+    const pub = mapAdminMatchToPublic(m, {
+      teamA: teamPlayers.filter((p) => p.teamId === m.teamAId),
+      teamB: teamPlayers.filter((p) => p.teamId === m.teamBId),
+    });
     await tx.publicMatch.upsert({
       where: { id: pub.id },
       create: {

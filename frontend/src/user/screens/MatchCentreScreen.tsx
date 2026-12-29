@@ -949,35 +949,42 @@ export const MatchCentreScreen: React.FC = () => {
               </div>
 
               <div className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md divide-y divide-light-outline-variant dark:divide-dark-outline-variant shadow-sm">
-                {match.playingXI.teamA.map((left, idx) => {
+                {Array.from({
+                  length: Math.max(match.playingXI.teamA.length, match.playingXI.teamB.length),
+                }).map((_, idx) => {
+                  const left = match.playingXI.teamA[idx];
                   const right = match.playingXI.teamB[idx];
                   return (
                     <div key={idx} className="grid grid-cols-2 divide-x divide-light-outline-variant dark:divide-dark-outline-variant">
-                      <button
-                        type="button"
-                        onClick={() => openPlayer(left.playerId)}
-                        className="p-3 flex flex-col gap-0.5 text-left hover:bg-light-surface-subtle/50 dark:hover:bg-dark-surface-subtle/50 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">
-                            {left.name}
-                          </span>
-                          {left.badge && (
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-body text-label-sm ${
-                                left.badge === 'C'
-                                  ? 'bg-light-amber-container dark:bg-dark-amber-container text-light-on-amber-container dark:text-dark-on-amber-container'
-                                  : 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
-                              }`}
-                            >
-                              {left.badge}
+                      {left ? (
+                        <button
+                          type="button"
+                          onClick={() => openPlayer(left.playerId)}
+                          className="p-3 flex flex-col gap-0.5 text-left hover:bg-light-surface-subtle/50 dark:hover:bg-dark-surface-subtle/50 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">
+                              {left.name}
                             </span>
-                          )}
-                        </div>
-                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {left.role}
-                        </span>
-                      </button>
+                            {left.badge && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded font-body text-label-sm ${
+                                  left.badge === 'C'
+                                    ? 'bg-light-amber-container dark:bg-dark-amber-container text-light-on-amber-container dark:text-dark-on-amber-container'
+                                    : 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
+                                }`}
+                              >
+                                {left.badge}
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {left.role}
+                          </span>
+                        </button>
+                      ) : (
+                        <div />
+                      )}
 
                       {right ? (
                         <button

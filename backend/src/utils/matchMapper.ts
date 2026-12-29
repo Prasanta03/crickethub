@@ -50,7 +50,17 @@ function mapBowlerRow(bw: BowlerStats) {
   };
 }
 
-export function mapAdminMatchToPublic(m: MatchRecord): PublicMatch {
+export interface SquadPlayerHint {
+  id: string;
+  name: string;
+  role: string;
+  isCaptain?: boolean;
+}
+
+export function mapAdminMatchToPublic(
+  m: MatchRecord,
+  squadHints?: { teamA: SquadPlayerHint[]; teamB: SquadPlayerHint[] },
+): PublicMatch {
   const publicStatus: PublicMatch['status'] =
     m.status === 'completed'
       ? 'completed'
@@ -248,18 +258,34 @@ export function mapAdminMatchToPublic(m: MatchRecord): PublicMatch {
           },
         ],
     playingXI: {
-      teamA: liveBattingIsTeamA
-        ? [
-            ...m.innings2.batters.map((b) => ({ playerId: b.playerId, name: b.name, role: 'Batter' })),
-            ...m.innings2.benchBatters.map((b) => ({ playerId: b.id, name: b.name, role: 'Squad' })),
-          ]
-        : m.innings2.bowlers.map((bw) => ({ playerId: bw.playerId, name: bw.name, role: bw.style || 'Bowler' })),
-      teamB: !liveBattingIsTeamA
-        ? [
-            ...m.innings2.batters.map((b) => ({ playerId: b.playerId, name: b.name, role: 'Batter' })),
-            ...m.innings2.benchBatters.map((b) => ({ playerId: b.id, name: b.name, role: 'Squad' })),
-          ]
-        : m.innings2.bowlers.map((bw) => ({ playerId: bw.playerId, name: bw.name, role: bw.style || 'Bowler' })),
+      teamA:
+        squadHints?.teamA && squadHints.teamA.length > 0
+          ? squadHints.teamA.slice(0, 11).map((p) => ({
+              playerId: p.id,
+              name: p.name,
+              role: p.role,
+              ...(p.isCaptain ? { badge: 'C' as const } : p.role === 'Wicket-keeper' ? { badge: 'WK' as const } : {}),
+            }))
+          : liveBattingIsTeamA
+            ? [
+                ...m.innings2.batters.map((b) => ({ playerId: b.playerId, name: b.name, role: 'Batter' })),
+                ...m.innings2.benchBatters.map((b) => ({ playerId: b.id, name: b.name, role: 'Squad' })),
+              ]
+            : m.innings2.bowlers.map((bw) => ({ playerId: bw.playerId, name: bw.name, role: bw.style || 'Bowler' })),
+      teamB:
+        squadHints?.teamB && squadHints.teamB.length > 0
+          ? squadHints.teamB.slice(0, 11).map((p) => ({
+              playerId: p.id,
+              name: p.name,
+              role: p.role,
+              ...(p.isCaptain ? { badge: 'C' as const } : p.role === 'Wicket-keeper' ? { badge: 'WK' as const } : {}),
+            }))
+          : !liveBattingIsTeamA
+            ? [
+                ...m.innings2.batters.map((b) => ({ playerId: b.playerId, name: b.name, role: 'Batter' })),
+                ...m.innings2.benchBatters.map((b) => ({ playerId: b.id, name: b.name, role: 'Squad' })),
+              ]
+            : m.innings2.bowlers.map((bw) => ({ playerId: bw.playerId, name: bw.name, role: bw.style || 'Bowler' })),
     },
     bench: {
       teamA: [],
