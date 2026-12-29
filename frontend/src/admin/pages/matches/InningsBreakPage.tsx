@@ -24,21 +24,27 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
 
   const chasingSquad = useMemo(() => {
     const teamId = chasingTeam === match.teamAName ? match.teamAId : match.teamBId;
-    const owned = players.filter((p) => p.teamId === teamId);
-    return owned.length >= 2 ? owned : players.filter((p) => p.teamId === 'team-ef');
+    return players.filter((p) => p.teamId === teamId);
   }, [players, chasingTeam, match.teamAId, match.teamAName, match.teamBId]);
 
   const bowlingSquad = useMemo(() => {
     const teamId = bowlingTeam === match.teamAName ? match.teamAId : match.teamBId;
     const owned = players.filter((p) => p.teamId === teamId);
-    const bowlers = owned.filter((p) => p.role === 'Bowler' || p.role === 'All-rounder');
-    return bowlers.length >= 2 ? bowlers : players.filter((p) => p.teamId === 'team-vc');
+    const rolePriority = (role: string) => (role === 'Bowler' ? 0 : role === 'All-rounder' ? 1 : role === 'Batter' ? 2 : 3);
+    return [...owned].sort((a, b) => rolePriority(a.role) - rolePriority(b.role));
   }, [players, bowlingTeam, match.teamAId, match.teamAName, match.teamBId]);
 
-  const [strikerId, setStrikerId] = useState(chasingSquad[0]?.id ?? 'pl-ef-1');
-  const [nonStrikerId, setNonStrikerId] = useState(chasingSquad[2]?.id ?? chasingSquad[1]?.id ?? 'pl-ef-3');
-  const [bowlerId, setBowlerId] = useState(bowlingSquad[0]?.id ?? 'pl-vc-6');
+  const [strikerId, setStrikerId] = useState('');
+  const [nonStrikerId, setNonStrikerId] = useState('');
+  const [bowlerId, setBowlerId] = useState('');
   const [pausedSaved, setPausedSaved] = useState(false);
+
+  const activeStriker = chasingSquad.find((p) => p.id === strikerId) ?? chasingSquad[0];
+  const activeNonStriker =
+    chasingSquad.find((p) => p.id === nonStrikerId && p.id !== activeStriker?.id) ??
+    chasingSquad.find((p) => p.id !== activeStriker?.id) ??
+    chasingSquad[1];
+  const activeBowler = bowlingSquad.find((p) => p.id === bowlerId) ?? bowlingSquad[0];
 
   const inn1Overs = match.innings1.legalBalls > 0 ? match.innings1.legalBalls : 120;
   const inn1RunRate = ((match.innings1.runs * 6) / inn1Overs).toFixed(2);
@@ -61,12 +67,10 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
   };
 
   const handleStartSecondInnings = () => {
-    const sObj = chasingSquad.find((p) => p.id === strikerId) ?? chasingSquad[0];
-    const nsObj =
-      chasingSquad.find((p) => p.id === nonStrikerId && p.id !== sObj.id) ??
-      chasingSquad.find((p) => p.id !== sObj.id) ??
-      chasingSquad[1];
-    const bwObj = bowlingSquad.find((p) => p.id === bowlerId) ?? bowlingSquad[0];
+    const sObj = activeStriker;
+    const nsObj = activeNonStriker;
+    const bwObj = activeBowler;
+    if (!sObj || !nsObj || !bwObj) return;
 
     const bench = chasingSquad
       .filter((p) => p.id !== sObj.id && p.id !== nsObj.id)
@@ -116,7 +120,7 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
             isOut: false,
           },
         ],
-        bowlers: bowlingSquad.slice(0, 5).map((b) => ({
+        bowlers: bowlingSquad.slice(0, 11).map((b) => ({
           playerId: b.id,
           name: b.name,
           style: b.bowlingStyle !== '—' ? b.bowlingStyle : b.role,
@@ -373,7 +377,7 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
             </label>
             <select
               id="inn2-striker"
-              value={strikerId}
+              value={activeStriker?.id ?? ''}
               onChange={(e) => setStrikerId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-variant text-body-md font-body text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
@@ -392,12 +396,12 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
             </label>
             <select
               id="inn2-non-striker"
-              value={nonStrikerId}
+              value={activeNonStriker?.id ?? ''}
               onChange={(e) => setNonStrikerId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-variant text-body-md font-body text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
               {chasingSquad
-                .filter((p) => p.id !== strikerId)
+                .filter((p) => p.id !== (activeStriker?.id ?? ''))
                 .map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -413,7 +417,7 @@ export function InningsBreakPage({ matchId }: InningsBreakPageProps) {
             </label>
             <select
               id="inn2-bowler"
-              value={bowlerId}
+              value={activeBowler?.id ?? ''}
               onChange={(e) => setBowlerId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded bg-surface border border-outline-variant text-body-md font-body text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
