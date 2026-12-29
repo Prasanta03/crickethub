@@ -129,9 +129,14 @@ export function ScheduleEditorPage({ tournamentId }: ScheduleEditorPageProps) {
   const handleSaveDrawer = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingFixture) return;
+    const dateLabel = formatShortDate(editingFixture.date);
     updateFixture(editingFixture.id, {
-      ...editingFixture,
-      dateLabel: formatShortDate(editingFixture.date),
+      date: editingFixture.date,
+      dateLabel,
+      timeSlot: editingFixture.timeSlot.trim() || '14:30 IST',
+      ground: editingFixture.ground.trim() || 'Central Oval',
+      umpires: editingFixture.umpires.trim(),
+      scorer: editingFixture.scorer.trim(),
     });
     setEditingFixture(null);
     setBannerMessage(`Updated ${editingFixture.matchCode} schedule details.`);
@@ -673,38 +678,57 @@ export function ScheduleEditorPage({ tournamentId }: ScheduleEditorPageProps) {
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="edit-time" className="font-body text-label-md text-on-surface">
-                  Time slot
+                  Time
                 </label>
-                <select
+                <input
                   id="edit-time"
-                  value={editingFixture.timeSlot}
-                  onChange={(e) => setEditingFixture({ ...editingFixture, timeSlot: e.target.value })}
+                  type="time"
+                  value={editingFixture.timeSlot.match(/\d{2}:\d{2}/)?.[0] ?? '14:30'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) return;
+                    setEditingFixture({ ...editingFixture, timeSlot: `${val} IST` });
+                  }}
                   className="w-full px-3 py-2 rounded border border-outline-variant bg-surface text-body-md font-body text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                >
-                  {Array.from(new Set([...scheduleConfig.timeSlots, editingFixture.timeSlot])).map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
+                />
+                {scheduleConfig.timeSlots.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {scheduleConfig.timeSlots.map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setEditingFixture({ ...editingFixture, timeSlot: slot })}
+                        className={`px-2.5 py-1 rounded text-label-sm font-body cursor-pointer border ${
+                          editingFixture.timeSlot === slot
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface-subtle text-on-surface-variant border-outline-variant hover:text-on-surface'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="edit-ground" className="font-body text-label-md text-on-surface">
                   Ground
                 </label>
-                <select
+                <input
                   id="edit-ground"
+                  type="text"
+                  list="edit-ground-options"
                   value={editingFixture.ground}
                   onChange={(e) => setEditingFixture({ ...editingFixture, ground: e.target.value })}
+                  placeholder="Enter ground name"
                   className="w-full px-3 py-2 rounded border border-outline-variant bg-surface text-body-md font-body text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                >
-                  {grounds.map((g) => (
-                    <option key={g.id} value={g.name}>
-                      {g.name}
-                    </option>
+                />
+                <datalist id="edit-ground-options">
+                  {Array.from(new Set([...grounds.map((g) => g.name), 'Central Oval', 'Civic Stadium'])).map((name) => (
+                    <option key={name} value={name} />
                   ))}
-                </select>
+                </datalist>
               </div>
 
               <div className="flex flex-col gap-1.5">

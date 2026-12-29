@@ -408,10 +408,37 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateFixture = (id: string, patch: Partial<ScheduledFixture>) => {
-    setState((prev) => ({
-      ...prev,
-      fixtures: prev.fixtures.map((f) => (f.id === id ? { ...f, ...patch } : f)),
-    }));
+    setState((prev) => {
+      const nextFixtures = prev.fixtures.map((f) => (f.id === id ? { ...f, ...patch } : f));
+      const updatedFx = nextFixtures.find((f) => f.id === id);
+      const nextMatches = prev.matches.map((m) => {
+        if (m.id !== `match-${id}` || !updatedFx) return m;
+        return {
+          ...m,
+          ground: updatedFx.ground,
+          scheduledTime: `${updatedFx.dateLabel} · ${updatedFx.timeSlot}`,
+        };
+      });
+      return {
+        ...prev,
+        fixtures: nextFixtures,
+        matches: nextMatches,
+      };
+    });
+    if (getAdminToken()) {
+      const cleanPatch: Record<string, string> = {};
+      if (patch.date !== undefined) cleanPatch.date = patch.date;
+      if (patch.dateLabel !== undefined) cleanPatch.dateLabel = patch.dateLabel;
+      if (patch.timeSlot !== undefined) cleanPatch.timeSlot = patch.timeSlot;
+      if (patch.ground !== undefined) cleanPatch.ground = patch.ground;
+      if (patch.umpires !== undefined) cleanPatch.umpires = patch.umpires;
+      if (patch.scorer !== undefined) cleanPatch.scorer = patch.scorer;
+      if (patch.status !== undefined) cleanPatch.status = patch.status;
+      if (patch.title !== undefined) cleanPatch.title = patch.title;
+      if (Object.keys(cleanPatch).length > 0) {
+        adminApi.patchFixture(id, cleanPatch).catch(() => {});
+      }
+    }
   };
 
   const updateMatch = (id: string, updater: (prev: MatchRecord) => MatchRecord) => {
