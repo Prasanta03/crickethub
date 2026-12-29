@@ -442,10 +442,17 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateMatch = (id: string, updater: (prev: MatchRecord) => MatchRecord) => {
-    setState((prev) => ({
-      ...prev,
-      matches: prev.matches.map((m) => (m.id === id ? updater(m) : m)),
-    }));
+    setState((prev) => {
+      const nextMatches = prev.matches.map((m) => (m.id === id ? updater(m) : m));
+      const updated = nextMatches.find((m) => m.id === id);
+      if (updated && getAdminToken()) {
+        adminApi.patchMatch(id, updated).catch(() => {});
+      }
+      return {
+        ...prev,
+        matches: nextMatches,
+      };
+    });
   };
 
   const startMatchFromFixture = (fixtureId: string): MatchRecord | null => {
@@ -541,6 +548,9 @@ export function ArenaProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       matches: [created, ...prev.matches],
     }));
+    if (getAdminToken()) {
+      adminApi.patchMatch(created.id, created).catch(() => {});
+    }
     return created;
   };
 
