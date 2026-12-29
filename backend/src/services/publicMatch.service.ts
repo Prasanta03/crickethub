@@ -2,8 +2,62 @@ import { prisma } from '../config/prisma.js';
 import type { PublicMatch } from '../types/index.js';
 
 export async function getPublicMatches(): Promise<PublicMatch[]> {
-  const rows = await prisma.publicMatch.findMany({ orderBy: { sortOrder: 'asc' } });
-  return rows.map((r) => JSON.parse(r.payloadJson) as PublicMatch);
+  const [rows, fixtures, teams, tournaments] = await Promise.all([
+    prisma.publicMatch.findMany({ orderBy: { sortOrder: 'asc' } }),
+    prisma.scheduledFixture.findMany({ orderBy: { sortOrder: 'asc' } }),
+    prisma.team.findMany(),
+    prisma.tournament.findMany(),
+  ]);
+
+  const existingMatches = rows.map((r) => JSON.parse(r.payloadJson) as PublicMatch);
+  const existingIds = new Set(existingMatches.map((m) => m.id));
+  const existingMatchNumbers = new Set(existingMatches.map((m) => m.stageLabel.split(' • ')[0]?.trim()));
+
+  const teamById = new Map(teams.map((t) => [t.id, t]));
+  const tourneyById = new Map(tournaments.map((t) => [t.id, t]));
+
+  const upcomingFromFixtures: PublicMatch[] = [];
+  for (const fx of fixtures) {
+    if (!fx.teamAId || !fx.teamBId) continue;
+    const matchId = `match-${fx.id}`;
+    if (existingIds.has(matchId) || existingMatchNumbers.has(fx.matchCode)) continue;
+
+    const teamA = teamById.get(fx.teamAId);
+    const teamB = teamById.get(fx.teamBId);
+    const tourney = tourneyById.get(fx.tournamentId);
+    if (!teamA || !teamB) continue;
+
+    upcomingFromFixtures.push({
+      id: matchId,
+      shortTitle: `${teamA.code} vs ${teamB.code}`,
+      stageLabel: `${fx.matchCode} • ${fx.stage}`,
+      venue: fx.ground,
+      tournamentId: fx.tournamentId,
+      tournamentName: tourney?.name ?? 'Tournament',
+      dateNumber: fx.date.split('-')[2] ?? '',
+      dateText: fx.dateLabel,
+      timeText: fx.timeSlot,
+      status: 'upcoming',
+      statusText: `${fx.dateLabel} • ${fx.timeSlot}`,
+      teamAId: teamA.id,
+      teamAShort: teamA.code,
+      teamAName: teamA.name,
+      teamBId: teamB.id,
+      teamBShort: teamB.code,
+      teamBName: teamB.name,
+      battingFirstId: teamA.id,
+      currentBattingId: teamA.id,
+      toss: 'Toss pending',
+      umpires: fx.umpires,
+      recentCommentary: [],
+      overSummaries: [],
+      innings: [],
+      playingXI: { teamA: [], teamB: [] },
+      bench: { teamA: [], teamB: [] },
+    });
+  }
+
+  return [...existingMatches, ...upcomingFromFixtures];
 }
 
 export async function seedPublicMatchesIfEmpty(matches: PublicMatch[]): Promise<PublicMatch[]> {

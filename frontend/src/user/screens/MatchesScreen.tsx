@@ -1,78 +1,90 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { MatchCard } from '../components/MatchCard';
 import { useApp } from '../context/AppContext';
-import { DATE_STRIP } from '../data/cricketData';
 
 type MatchFilterTab = 'live' | 'upcoming' | 'results';
 
 export const MatchesScreen: React.FC = () => {
-  const { matches } = useApp();
-  const [activeDate, setActiveDate] = useState('16');
+  const { matches, liveTournaments, refreshMatches } = useApp();
+  const [activeDate, setActiveDate] = useState('all');
   const [activeTab, setActiveTab] = useState<MatchFilterTab>('live');
   const [tourneyFilter, setTourneyFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
 
   const liveCount = matches.filter((m) => m.status === 'live').length;
+  const upcomingCount = matches.filter((m) => m.status === 'upcoming').length;
+  const resultsCount = matches.filter((m) => m.status === 'completed').length;
+
+  const dateOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const m of matches) {
+      if (m.dateText && !seen.has(m.dateText)) {
+        seen.set(m.dateText, m.dateNumber || m.dateText);
+      }
+    }
+    return Array.from(seen.entries()).map(([dateText, label]) => ({ dateText, label }));
+  }, [matches]);
 
   const filteredMatches = matches.filter((m) => {
     const statusTarget = activeTab === 'results' ? 'completed' : activeTab;
     if (m.status !== statusTarget) return false;
     if (tourneyFilter !== 'all' && m.tournamentId !== tourneyFilter) return false;
-    if (activeDate === '18') return false;
-    if (activeDate === '17' && activeTab === 'upcoming') {
-      return m.dateNumber === '17';
-    }
-    if (activeDate === '19' && activeTab === 'upcoming') {
-      return m.dateNumber === '19';
-    }
-    if (activeDate !== '16' && activeTab === 'live') {
-      return false;
-    }
-    if (activeDate === '14' || activeDate === '15') {
-      return activeTab === 'results';
-    }
+    if (activeDate !== 'all' && m.dateText !== activeDate) return false;
     return true;
   });
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsLoading(true);
-    window.setTimeout(() => {
-      setIsLoading(false);
-    }, 650);
+    await refreshMatches();
+    setIsLoading(false);
   };
 
   const handleResetFilters = () => {
     setTourneyFilter('all');
-    setActiveDate('16');
+    setActiveDate('all');
   };
 
   const subHeader = (
     <div className="border-t border-light-outline-variant dark:border-dark-outline-variant">
       <div className="max-w-6xl mx-auto px-4 md:px-6 pt-3 pb-3 flex flex-col gap-3">
-        {/* Date Strip */}
-        <div role="listbox" aria-label="Select match date" className="flex items-center gap-2 overflow-x-auto no-scrollbar tabular-nums">
-          {DATE_STRIP.map((d) => {
-            const isSelected = activeDate === d.date;
-            return (
-              <button
-                key={d.date}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => setActiveDate(d.date)}
-                className={`shrink-0 py-1.5 rounded flex flex-col items-center cursor-pointer transition-colors duration-150 ${
-                  isSelected
-                    ? 'px-3.5 bg-primary text-on-primary'
-                    : 'px-3 bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                }`}
-              >
-                <span className="font-body text-label-sm">{d.day}</span>
-                <span className="font-body text-label-lg">{d.date}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Dynamic Date Strip */}
+        {dateOptions.length > 0 && (
+          <div role="listbox" aria-label="Select match date" className="flex items-center gap-2 overflow-x-auto no-scrollbar tabular-nums">
+            <button
+              type="button"
+              role="option"
+              aria-selected={activeDate === 'all'}
+              onClick={() => setActiveDate('all')}
+              className={`shrink-0 px-3.5 py-2 rounded font-body text-label-md cursor-pointer transition-colors duration-150 ${
+                activeDate === 'all'
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              All dates
+            </button>
+            {dateOptions.map((d) => {
+              const isSelected = activeDate === d.dateText;
+              return (
+                <button
+                  key={d.dateText}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveDate(d.dateText)}
+                  className={`shrink-0 px-3.5 py-2 rounded font-body text-label-md cursor-pointer transition-colors duration-150 ${
+                    isSelected
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  {d.dateText}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Tabs + Tournament Filter Row */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -80,7 +92,7 @@ export const MatchesScreen: React.FC = () => {
           <div
             role="tablist"
             aria-label="Match status"
-            className="grid grid-cols-3 gap-1.5 p-1 rounded bg-light-surface-subtle dark:bg-dark-surface-subtle md:w-[360px]"
+            className="grid grid-cols-3 gap-1.5 p-1 rounded bg-light-surface-subtle dark:bg-dark-surface-subtle md:w-[390px]"
           >
             <button
               type="button"
@@ -89,12 +101,13 @@ export const MatchesScreen: React.FC = () => {
               onClick={() => setActiveTab('live')}
               className={`py-2 px-3 rounded cursor-pointer transition-colors duration-150 ${
                 activeTab === 'live'
-                  ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  ? 'bg-light-surface dark:bg-dark-surface text-primary dark:text-dark-on-primary-container shadow-sm'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
               }`}
             >
               <span className="font-body text-label-md whitespace-nowrap">Live ({liveCount})</span>
             </button>
+
             <button
               type="button"
               role="tab"
@@ -102,12 +115,13 @@ export const MatchesScreen: React.FC = () => {
               onClick={() => setActiveTab('upcoming')}
               className={`py-2 px-3 rounded cursor-pointer transition-colors duration-150 ${
                 activeTab === 'upcoming'
-                  ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  ? 'bg-light-surface dark:bg-dark-surface text-primary dark:text-dark-on-primary-container shadow-sm'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
               }`}
             >
-              <span className="font-body text-label-md whitespace-nowrap">Upcoming</span>
+              <span className="font-body text-label-md whitespace-nowrap">Upcoming ({upcomingCount})</span>
             </button>
+
             <button
               type="button"
               role="tab"
@@ -115,11 +129,11 @@ export const MatchesScreen: React.FC = () => {
               onClick={() => setActiveTab('results')}
               className={`py-2 px-3 rounded cursor-pointer transition-colors duration-150 ${
                 activeTab === 'results'
-                  ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  ? 'bg-light-surface dark:bg-dark-surface text-primary dark:text-dark-on-primary-container shadow-sm'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
               }`}
             >
-              <span className="font-body text-label-md whitespace-nowrap">Results</span>
+              <span className="font-body text-label-md whitespace-nowrap">Results ({resultsCount})</span>
             </button>
           </div>
 
@@ -135,9 +149,11 @@ export const MatchesScreen: React.FC = () => {
               className="flex-1 px-3 py-2 rounded bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-outline-variant dark:border-dark-outline-variant text-body-md font-body text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
               <option value="all">All tournaments</option>
-              <option value="premier">Premier Cup 2027</option>
-              <option value="metro">Metro T20 League</option>
-              <option value="corporate">City Corporate Cup</option>
+              {liveTournaments.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
             </select>
 
             <button
@@ -194,18 +210,35 @@ export const MatchesScreen: React.FC = () => {
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <h2 className="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">No matches scheduled</h2>
+            <h2 className="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">
+              No {activeTab === 'results' ? 'completed' : activeTab} matches
+            </h2>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Try another date or clear the tournament filter to see upcoming fixtures.
+              {upcomingCount > 0 && activeTab === 'live'
+                ? `${upcomingCount} upcoming match${upcomingCount === 1 ? '' : 'es'} available under the Upcoming tab.`
+                : 'Try another tab or clear filters to see matches.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-150 cursor-pointer"
-          >
-            <span className="font-body text-label-md">Reset filters</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {upcomingCount > 0 && activeTab === 'live' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('upcoming')}
+                className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-150 cursor-pointer"
+              >
+                <span className="font-body text-label-md">View Upcoming ({upcomingCount})</span>
+              </button>
+            )}
+            {(tourneyFilter !== 'all' || activeDate !== 'all') && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-4 py-2 rounded bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface hover:opacity-90 transition-colors duration-150 cursor-pointer"
+              >
+                <span className="font-body text-label-md">Reset filters</span>
+              </button>
+            )}
+          </div>
         </section>
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-3">

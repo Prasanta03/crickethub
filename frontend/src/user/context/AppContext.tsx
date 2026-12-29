@@ -80,6 +80,7 @@ interface AppContextValue {
   clearRecentSearches: () => void;
   markAllNotificationsRead: () => void;
   simulateNextBall: (matchId: string) => void;
+  refreshMatches: () => Promise<void>;
 }
 
 const STORAGE_KEY = 'cricarena_prefs_v1';
@@ -453,6 +454,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const refreshMatches = async () => {
+    try {
+      const [mRes, tRes, tmRes, lbRes] = await Promise.all([
+        fetch('/api/public/matches'),
+        fetch('/api/public/tournaments'),
+        fetch('/api/public/teams'),
+        fetch('/api/public/leaderboards'),
+      ]);
+      if (mRes.ok) {
+        const md = (await mRes.json()) as { initialized?: boolean; matches?: Match[] };
+        if (Array.isArray(md.matches)) {
+          setMatches(md.matches);
+        }
+      }
+      if (tRes.ok) {
+        const td = (await tRes.json()) as { tournaments?: PublicTournamentSummary[] };
+        if (Array.isArray(td.tournaments)) setLiveTournaments(td.tournaments);
+      }
+      if (tmRes.ok) {
+        const tmd = (await tmRes.json()) as { teams?: PublicTeamSummary[] };
+        if (Array.isArray(tmd.teams)) setLiveTeams(tmd.teams);
+      }
+      if (lbRes.ok) {
+        const lbd = (await lbRes.json()) as Partial<PublicLeaderboards>;
+        setLiveLeaderboards({
+          orangeCap: Array.isArray(lbd.orangeCap) ? lbd.orangeCap : [],
+          purpleCap: Array.isArray(lbd.purpleCap) ? lbd.purpleCap : [],
+        });
+      }
+    } catch {
+      // Ignore network errors
+    }
+  };
+
   const simulateNextBall = (matchId: string) => {
     setMatches((prev) => {
       const next = prev.map((m) => {
@@ -594,6 +629,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearRecentSearches,
         markAllNotificationsRead,
         simulateNextBall,
+        refreshMatches,
       }}
     >
       {children}
