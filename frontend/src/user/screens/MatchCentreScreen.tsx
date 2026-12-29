@@ -24,6 +24,7 @@ export const MatchCentreScreen: React.FC = () => {
   const isLive = match.status === 'live';
   const isCompleted = match.status === 'completed';
   const activeInnings = match.innings[selectedInningsIdx] || match.innings[0];
+  const liveInnings = match.innings[match.innings.length - 1];
 
   const primaryTeamLine =
     match.currentBattingId === match.teamBId && match.teamBScore
@@ -254,7 +255,7 @@ export const MatchCentreScreen: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant tabular-nums">
-                        {match.innings[0].batters
+                        {liveInnings.batters
                           .filter((b) => b.notOut)
                           .map((b, idx) => (
                             <tr
@@ -315,7 +316,7 @@ export const MatchCentreScreen: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="tabular-nums">
-                        {match.innings[0].bowlers.slice(0, 1).map((bw) => (
+                        {liveInnings.bowlers.slice(0, 1).map((bw) => (
                           <tr key={bw.name}>
                             <td className="px-3.5 py-2.5">
                               <button
@@ -456,7 +457,9 @@ export const MatchCentreScreen: React.FC = () => {
                 <div
                   role="tablist"
                   aria-label="Select innings"
-                  className="grid grid-cols-2 gap-1.5 p-1 rounded bg-light-surface-subtle dark:bg-dark-surface-subtle tabular-nums max-w-lg"
+                  className={`grid gap-1.5 p-1 rounded bg-light-surface-subtle dark:bg-dark-surface-subtle tabular-nums ${
+                    match.innings.length === 1 ? 'grid-cols-1 max-w-xs' : 'grid-cols-2 max-w-lg'
+                  }`}
                 >
                   {match.innings.map((inn, idx) => {
                     const selected = selectedInningsIdx === idx;

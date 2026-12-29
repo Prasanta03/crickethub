@@ -95,7 +95,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match }) => {
             </span>
           ) : (
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Home
+              {isLive ? 'Yet to bat' : 'Home'}
             </span>
           )}
         </div>
@@ -138,7 +138,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match }) => {
             </span>
           ) : (
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Away
+              {isLive ? 'Yet to bat' : 'Away'}
             </span>
           )}
         </div>

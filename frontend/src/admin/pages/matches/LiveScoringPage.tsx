@@ -598,28 +598,51 @@ export function LiveScoringPage({ matchId }: LiveScoringPageProps) {
 
   const handleEndInnings = () => {
     if (match.currentInnings === 1) {
-      applyUpdate((prev) => ({
-        ...prev,
-        status: 'innings-break',
-        currentInnings: 2,
-        summaryNote: `${prev.innings2.battingTeam} ${prev.innings2.runs}/${prev.innings2.wickets}`,
-        innings1: {
-          battingTeam: prev.innings2.battingTeam,
-          runs: prev.innings2.runs,
-          wickets: prev.innings2.wickets,
-          legalBalls: prev.innings2.legalBalls,
-          extrasText: '8 (w 4, nb 2, lb 2)',
-          powerplayText: `${Math.min(prev.innings2.runs, 48)}/1`,
-          batters: prev.innings2.batters,
-          bowlers: prev.innings2.bowlers,
-        },
-        innings2: {
-          ...prev.innings2,
-          battingTeam: prev.innings2.bowlingTeam,
-          bowlingTeam: prev.innings2.battingTeam,
-          target: prev.innings2.runs + 1,
-        },
-      }));
+      applyUpdate((prev) => {
+        const wides = prev.innings2.history.filter((b) => b.isWide).reduce((s, b) => s + b.runs, 0);
+        const noBalls = prev.innings2.history.filter((b) => b.isNoBall).length;
+        const byes = prev.innings2.history.filter((b) => b.isBye).reduce((s, b) => s + b.runs, 0);
+        const legByes = prev.innings2.history.filter((b) => b.isLegBye).reduce((s, b) => s + b.runs, 0);
+        const totalExtras = wides + noBalls + byes + legByes;
+        const extrasText =
+          totalExtras > 0 ? `${totalExtras} (w ${wides}, nb ${noBalls}, b ${byes}, lb ${legByes})` : '0 extras';
+
+        return {
+          ...prev,
+          status: 'innings-break',
+          currentInnings: 2,
+          summaryNote: `${prev.innings2.battingTeam} ${prev.innings2.runs}/${prev.innings2.wickets}`,
+          innings1: {
+            battingTeam: prev.innings2.battingTeam,
+            runs: prev.innings2.runs,
+            wickets: prev.innings2.wickets,
+            legalBalls: prev.innings2.legalBalls,
+            extrasText,
+            powerplayText: `${Math.min(prev.innings2.runs, 48)}/1`,
+            batters: prev.innings2.batters,
+            bowlers: prev.innings2.bowlers,
+          },
+          innings2: {
+            battingTeam: prev.innings2.bowlingTeam,
+            bowlingTeam: prev.innings2.battingTeam,
+            runs: 0,
+            wickets: 0,
+            legalBalls: 0,
+            target: prev.innings2.runs + 1,
+            dlsRevised: false,
+            strikerId: '',
+            nonStrikerId: '',
+            currentBowlerId: '',
+            prevOverBowlerId: '',
+            isFreeHit: false,
+            thisOverBalls: [],
+            history: [],
+            batters: [],
+            bowlers: [],
+            benchBatters: [],
+          },
+        };
+      });
       navigate({ page: 'innings-break', matchId: match.id });
     } else {
       applyUpdate((prev) => {

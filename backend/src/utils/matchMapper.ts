@@ -72,6 +72,7 @@ export function mapAdminMatchToPublic(
   const inn2Overs = formatOvers(m.innings2.legalBalls);
 
   const isFirstInningsLive = m.currentInnings === 1 && m.status !== 'completed';
+  const isInningsBreak = m.status === 'innings-break';
   const liveBattingIsTeamA = m.innings2.battingTeam === m.teamAName;
   const isTeamABattingInn1 = m.innings1.battingTeam === m.teamAName;
 
@@ -79,37 +80,55 @@ export function mapAdminMatchToPublic(
     ? liveBattingIsTeamA
       ? `${m.innings2.runs}/${m.innings2.wickets}`
       : undefined
-    : isTeamABattingInn1
-      ? `${m.innings1.runs}/${m.innings1.wickets}`
-      : `${m.innings2.runs}/${m.innings2.wickets}`;
+    : isInningsBreak
+      ? isTeamABattingInn1
+        ? `${m.innings1.runs}/${m.innings1.wickets}`
+        : undefined
+      : isTeamABattingInn1
+        ? `${m.innings1.runs}/${m.innings1.wickets}`
+        : `${m.innings2.runs}/${m.innings2.wickets}`;
   const teamAOvers = isFirstInningsLive
     ? liveBattingIsTeamA
       ? `${inn2Overs} ov`
       : undefined
-    : isTeamABattingInn1
-      ? `${inn1Overs} ov`
-      : `${inn2Overs} ov`;
+    : isInningsBreak
+      ? isTeamABattingInn1
+        ? `${inn1Overs} ov`
+        : undefined
+      : isTeamABattingInn1
+        ? `${inn1Overs} ov`
+        : `${inn2Overs} ov`;
 
   const teamBScore = isFirstInningsLive
     ? !liveBattingIsTeamA
       ? `${m.innings2.runs}/${m.innings2.wickets}`
       : undefined
-    : isTeamABattingInn1
-      ? `${m.innings2.runs}/${m.innings2.wickets}`
-      : `${m.innings1.runs}/${m.innings1.wickets}`;
+    : isInningsBreak
+      ? !isTeamABattingInn1
+        ? `${m.innings1.runs}/${m.innings1.wickets}`
+        : undefined
+      : isTeamABattingInn1
+        ? `${m.innings2.runs}/${m.innings2.wickets}`
+        : `${m.innings1.runs}/${m.innings1.wickets}`;
   const teamBOvers = isFirstInningsLive
     ? !liveBattingIsTeamA
       ? `${inn2Overs} ov`
       : undefined
-    : isTeamABattingInn1
-      ? `${inn2Overs} ov`
-      : `${inn1Overs} ov`;
+    : isInningsBreak
+      ? !isTeamABattingInn1
+        ? `${inn1Overs} ov`
+        : undefined
+      : isTeamABattingInn1
+        ? `${inn2Overs} ov`
+        : `${inn1Overs} ov`;
 
   const remainingBalls = Math.max(0, m.oversLimit * 6 - m.innings2.legalBalls);
   const runsNeeded = Math.max(0, m.innings2.target - m.innings2.runs);
-  const crr = calcRunRate(m.innings2.runs, m.innings2.legalBalls);
+  const crr = isInningsBreak
+    ? calcRunRate(m.innings1.runs, m.innings1.legalBalls)
+    : calcRunRate(m.innings2.runs, m.innings2.legalBalls);
   const rrr =
-    m.currentInnings === 2 && remainingBalls > 0 && runsNeeded > 0
+    m.currentInnings === 2 && !isInningsBreak && remainingBalls > 0 && runsNeeded > 0
       ? ((runsNeeded * 6) / remainingBalls).toFixed(2)
       : undefined;
 
@@ -125,12 +144,16 @@ export function mapAdminMatchToPublic(
         : `${m.innings2.battingTeam} ${m.innings2.runs}/${m.innings2.wickets} (${inn2Overs} ov)`;
   }
 
-  const thisOverBalls = m.innings2.thisOverBalls.map((b) => ({
-    label: b.label,
-    kind: mapBallKind(b),
-  }));
+  const thisOverBalls = isInningsBreak
+    ? []
+    : m.innings2.thisOverBalls.map((b) => ({
+        label: b.label,
+        kind: mapBallKind(b),
+      }));
 
-  const recentCommentary = [...m.innings2.history]
+  const recentCommentary = isInningsBreak
+    ? []
+    : [...m.innings2.history]
     .slice(-18)
     .reverse()
     .map((b, idx) => {
@@ -185,7 +208,13 @@ export function mapAdminMatchToPublic(
       : isTeamABattingInn1
         ? m.teamAId
         : m.teamBId,
-    currentBattingId: liveBattingIsTeamA ? m.teamAId : m.teamBId,
+    currentBattingId: isInningsBreak
+      ? isTeamABattingInn1
+        ? m.teamAId
+        : m.teamBId
+      : liveBattingIsTeamA
+        ? m.teamAId
+        : m.teamBId,
     toss: m.tossWinner
       ? `${m.tossWinner} won the toss and elected to ${m.tossDecision?.toLowerCase() ?? 'bat'}`
       : 'Toss pending',
@@ -223,40 +252,59 @@ export function mapAdminMatchToPublic(
             partnerships: [],
           },
         ]
-      : [
-          {
-            teamId: isTeamABattingInn1 ? m.teamAId : m.teamBId,
-            teamName: m.innings1.battingTeam,
-            shortCode: isTeamABattingInn1 ? m.teamACode : m.teamBCode,
-            scoreLabel: `${m.innings1.runs}/${m.innings1.wickets}`,
-            oversLabel: `${inn1Overs} ov`,
-            runRate: calcRunRate(m.innings1.runs, m.innings1.legalBalls),
-            batters: m.innings1.batters.map((b) => mapBatterRow(b)),
-            extrasTotal: 0,
-            extrasDetail: m.innings1.extrasText,
-            didNotBat: '',
-            fallOfWickets: [],
-            bowlingTeamName: isTeamABattingInn1 ? m.teamBName : m.teamAName,
-            bowlers: m.innings1.bowlers.map(mapBowlerRow),
-            partnerships: [],
-          },
-          {
-            teamId: isTeamABattingInn1 ? m.teamBId : m.teamAId,
-            teamName: m.innings2.battingTeam,
-            shortCode: isTeamABattingInn1 ? m.teamBCode : m.teamACode,
-            scoreLabel: `${m.innings2.runs}/${m.innings2.wickets}`,
-            oversLabel: `${inn2Overs} ov`,
-            runRate: crr,
-            batters: m.innings2.batters.map((b) => mapBatterRow(b, m.innings2.strikerId)),
-            extrasTotal: 0,
-            extrasDetail: '',
-            didNotBat: m.innings2.benchBatters.map((b) => b.name).join(', '),
-            fallOfWickets: [],
-            bowlingTeamName: m.innings2.bowlingTeam,
-            bowlers: m.innings2.bowlers.map(mapBowlerRow),
-            partnerships: [],
-          },
-        ],
+      : isInningsBreak
+        ? [
+            {
+              teamId: isTeamABattingInn1 ? m.teamAId : m.teamBId,
+              teamName: m.innings1.battingTeam,
+              shortCode: isTeamABattingInn1 ? m.teamACode : m.teamBCode,
+              scoreLabel: `${m.innings1.runs}/${m.innings1.wickets}`,
+              oversLabel: `${inn1Overs} ov`,
+              runRate: calcRunRate(m.innings1.runs, m.innings1.legalBalls),
+              batters: m.innings1.batters.map((b) => mapBatterRow(b)),
+              extrasTotal: parseInt(m.innings1.extrasText, 10) || 0,
+              extrasDetail: m.innings1.extrasText.replace(/^\d+\s*/, ''),
+              didNotBat: '',
+              fallOfWickets: [],
+              bowlingTeamName: isTeamABattingInn1 ? m.teamBName : m.teamAName,
+              bowlers: m.innings1.bowlers.map(mapBowlerRow),
+              partnerships: [],
+            },
+          ]
+        : [
+            {
+              teamId: isTeamABattingInn1 ? m.teamAId : m.teamBId,
+              teamName: m.innings1.battingTeam,
+              shortCode: isTeamABattingInn1 ? m.teamACode : m.teamBCode,
+              scoreLabel: `${m.innings1.runs}/${m.innings1.wickets}`,
+              oversLabel: `${inn1Overs} ov`,
+              runRate: calcRunRate(m.innings1.runs, m.innings1.legalBalls),
+              batters: m.innings1.batters.map((b) => mapBatterRow(b)),
+              extrasTotal: parseInt(m.innings1.extrasText, 10) || 0,
+              extrasDetail: m.innings1.extrasText.replace(/^\d+\s*/, ''),
+              didNotBat: '',
+              fallOfWickets: [],
+              bowlingTeamName: isTeamABattingInn1 ? m.teamBName : m.teamAName,
+              bowlers: m.innings1.bowlers.map(mapBowlerRow),
+              partnerships: [],
+            },
+            {
+              teamId: isTeamABattingInn1 ? m.teamBId : m.teamAId,
+              teamName: m.innings2.battingTeam,
+              shortCode: isTeamABattingInn1 ? m.teamBCode : m.teamACode,
+              scoreLabel: `${m.innings2.runs}/${m.innings2.wickets}`,
+              oversLabel: `${inn2Overs} ov`,
+              runRate: crr,
+              batters: m.innings2.batters.map((b) => mapBatterRow(b, m.innings2.strikerId)),
+              extrasTotal: 0,
+              extrasDetail: '',
+              didNotBat: m.innings2.benchBatters.map((b) => b.name).join(', '),
+              fallOfWickets: [],
+              bowlingTeamName: m.innings2.bowlingTeam,
+              bowlers: m.innings2.bowlers.map(mapBowlerRow),
+              partnerships: [],
+            },
+          ],
     playingXI: {
       teamA:
         squadHints?.teamA && squadHints.teamA.length > 0

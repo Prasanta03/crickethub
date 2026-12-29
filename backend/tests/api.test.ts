@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from '../src/app.js';
+import type { MatchRecord } from '../src/types/index.js';
 import { hashPassword, signToken, verifyPassword, verifyToken } from '../src/utils/crypto.js';
+import { mapAdminMatchToPublic } from '../src/utils/matchMapper.js';
 
 process.env.NODE_ENV = 'test';
 
@@ -128,5 +130,73 @@ describe('CricArena API', () => {
     assert.equal(tRes.status, 200);
     assert.equal(tmRes.status, 200);
     assert.equal(lbRes.status, 200);
+  });
+});
+
+describe('Match mapper during innings break', () => {
+  it('hides unbatted second side score and keeps only innings1 in scorecard', () => {
+    const match: MatchRecord = {
+      id: 'match-break-1',
+      matchNumber: 'Match 1',
+      tournamentId: 't-1',
+      tournamentName: 'Cup',
+      teamAId: 'team-a',
+      teamBId: 'team-b',
+      teamAName: 'Alpha',
+      teamACode: 'ALP',
+      teamBName: 'Beta',
+      teamBCode: 'BET',
+      ground: 'Oval',
+      scheduledTime: 'Today · 14:00',
+      status: 'innings-break',
+      oversLimit: 20,
+      currentInnings: 2,
+      innings1: {
+        battingTeam: 'Alpha',
+        runs: 145,
+        wickets: 4,
+        legalBalls: 120,
+        extrasText: '6 (w 4, nb 2, b 0, lb 0)',
+        powerplayText: '45/1',
+        batters: [
+          { playerId: 'a1', name: 'A Batter', runs: 72, balls: 45, fours: 8, sixes: 2, dismissal: 'not out', isOut: false },
+        ],
+        bowlers: [
+          { playerId: 'b1', name: 'B Bowler', style: 'Right-arm fast', oversBalls: 24, maidens: 0, runs: 28, wickets: 2 },
+        ],
+      },
+      innings2: {
+        battingTeam: 'Beta',
+        bowlingTeam: 'Alpha',
+        runs: 0,
+        wickets: 0,
+        legalBalls: 0,
+        target: 146,
+        dlsRevised: false,
+        strikerId: '',
+        nonStrikerId: '',
+        currentBowlerId: '',
+        prevOverBowlerId: '',
+        isFreeHit: false,
+        thisOverBalls: [],
+        history: [],
+        batters: [],
+        bowlers: [],
+        benchBatters: [],
+      },
+      summaryNote: 'Alpha 145/4',
+    };
+
+    const pub = mapAdminMatchToPublic(match);
+    assert.equal(pub.status, 'live');
+    assert.equal(pub.teamAScore, '145/4');
+    assert.equal(pub.teamAOvers, '20.0 ov');
+    assert.equal(pub.teamBScore, undefined);
+    assert.equal(pub.teamBOvers, undefined);
+    assert.equal(pub.currentBattingId, 'team-a');
+    assert.equal(pub.innings.length, 1);
+    assert.equal(pub.innings[0].teamName, 'Alpha');
+    assert.equal(pub.innings[0].extrasTotal, 6);
+    assert.equal(pub.innings[0].extrasDetail, '(w 4, nb 2, b 0, lb 0)');
   });
 });
