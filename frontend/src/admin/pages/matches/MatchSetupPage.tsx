@@ -132,12 +132,12 @@ export function MatchSetupPage({ matchId }: MatchSetupPageProps) {
   };
 
   const handleStartMatch = () => {
-    const bowlerOptions = bowlingXI
-      .filter((p) => p.role === 'Bowler' || p.role === 'All-rounder')
-      .slice(0, 5);
-    const ensureBowlers = bowlerOptions.some((b) => b.id === activeBowler.id)
-      ? bowlerOptions
-      : [activeBowler, ...bowlerOptions];
+    const primaryBowlers = bowlingXI.filter((p) => p.role === 'Bowler' || p.role === 'All-rounder');
+    const otherFielders = bowlingXI.filter((p) => p.role !== 'Bowler' && p.role !== 'All-rounder');
+    const orderedBowlers = [...primaryBowlers, ...otherFielders];
+    const ensureBowlers = orderedBowlers.some((b) => b.id === activeBowler.id)
+      ? orderedBowlers
+      : [activeBowler, ...orderedBowlers];
 
     const bench = battingXI
       .filter((p) => p.id !== activeStriker.id && p.id !== activeNonStriker.id)

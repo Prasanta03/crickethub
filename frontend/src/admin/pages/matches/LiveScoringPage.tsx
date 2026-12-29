@@ -98,6 +98,24 @@ export function LiveScoringPage({ matchId }: LiveScoringPageProps) {
     return names;
   }, [players, match.teamAId, match.teamBId]);
 
+  const availableBowlers: BowlerStats[] = useMemo(() => {
+    const bowlingTeamId = inn.bowlingTeam === match.teamAName ? match.teamAId : match.teamBId;
+    const squadPlayers = players.filter((p) => p.teamId === bowlingTeamId);
+    const existingIds = new Set(inn.bowlers.map((b) => b.playerId));
+    const extras: BowlerStats[] = squadPlayers
+      .filter((p) => !existingIds.has(p.id))
+      .map((p) => ({
+        playerId: p.id,
+        name: p.name,
+        style: p.bowlingStyle || p.role,
+        oversBalls: 0,
+        maidens: 0,
+        runs: 0,
+        wickets: 0,
+      }));
+    return [...inn.bowlers, ...extras];
+  }, [inn.bowlers, inn.bowlingTeam, match.teamAId, match.teamAName, match.teamBId, players]);
+
   const applyUpdate = (updater: (m: MatchRecord) => MatchRecord) => {
     updateMatch(match.id, updater);
   };
@@ -435,17 +453,24 @@ export function LiveScoringPage({ matchId }: LiveScoringPageProps) {
 
   const handleStartNextOver = () => {
     if (!selectedNextBowlerId) return;
-    applyUpdate((prev) => ({
-      ...prev,
-      innings2: {
-        ...prev.innings2,
-        prevOverBowlerId: prev.innings2.currentBowlerId,
-        currentBowlerId: selectedNextBowlerId,
-        strikerId: prev.innings2.nonStrikerId,
-        nonStrikerId: prev.innings2.strikerId,
-        thisOverBalls: [],
-      },
-    }));
+    const pickedBowler = availableBowlers.find((b) => b.playerId === selectedNextBowlerId);
+    applyUpdate((prev) => {
+      const exists = prev.innings2.bowlers.some((b) => b.playerId === selectedNextBowlerId);
+      const nextBowlers =
+        exists || !pickedBowler ? prev.innings2.bowlers : [...prev.innings2.bowlers, pickedBowler];
+      return {
+        ...prev,
+        innings2: {
+          ...prev.innings2,
+          prevOverBowlerId: prev.innings2.currentBowlerId,
+          currentBowlerId: selectedNextBowlerId,
+          strikerId: prev.innings2.nonStrikerId,
+          nonStrikerId: prev.innings2.strikerId,
+          thisOverBalls: [],
+          bowlers: nextBowlers,
+        },
+      };
+    });
     setEndOverSheetOpen(false);
   };
 
@@ -1384,8 +1409,8 @@ export function LiveScoringPage({ matchId }: LiveScoringPageProps) {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-2">
-                {inn.bowlers.map((bw) => {
+              <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
+                {availableBowlers.map((bw) => {
                   const bowledPrev = bw.playerId === inn.currentBowlerId;
                   const maxReached = Math.floor(bw.oversBalls / 6) >= maxOversPerBowler;
                   const disabled = bowledPrev || maxReached;
@@ -1471,16 +1496,24 @@ export function LiveScoringPage({ matchId }: LiveScoringPageProps) {
                 <Icon name="close" />
               </button>
             </div>
-            <div className="flex flex-col gap-2">
-              {inn.bowlers.map((bw) => (
+            <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
+              {availableBowlers.map((bw) => (
                 <button
                   key={bw.playerId}
                   type="button"
                   onClick={() => {
-                    applyUpdate((prev) => ({
-                      ...prev,
-                      innings2: { ...prev.innings2, currentBowlerId: bw.playerId },
-                    }));
+                    applyUpdate((prev) => {
+                      const exists = prev.innings2.bowlers.some((b) => b.playerId === bw.playerId);
+                      const nextBowlers = exists ? prev.innings2.bowlers : [...prev.innings2.bowlers, bw];
+                      return {
+                        ...prev,
+                        innings2: {
+                          ...prev.innings2,
+                          currentBowlerId: bw.playerId,
+                          bowlers: nextBowlers,
+                        },
+                      };
+                    });
                     setChangeBowlerOpen(false);
                     setStatusNotice(`Switched current bowler to ${bw.name}.`);
                   }}
