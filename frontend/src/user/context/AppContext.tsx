@@ -79,7 +79,6 @@ interface AppContextValue {
   addRecentSearch: (term: string) => void;
   clearRecentSearches: () => void;
   markAllNotificationsRead: () => void;
-  simulateNextBall: (matchId: string) => void;
   refreshMatches: () => Promise<void>;
 }
 
@@ -488,116 +487,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const simulateNextBall = (matchId: string) => {
-    setMatches((prev) => {
-      const next = prev.map((m) => {
-        if (m.id !== matchId || m.status !== 'live' || !m.teamBScore || !m.teamBOvers) return m;
-        const [runsStr, wktsStr] = m.teamBScore.split('/');
-        const currentRuns = parseInt(runsStr, 10) || 0;
-        const currentWkts = parseInt(wktsStr, 10) || 0;
-        const [ovWholeStr, ovBallStr] = m.teamBOvers.split('.');
-        let ovWhole = parseInt(ovWholeStr, 10) || 0;
-        let ovBall = parseInt(ovBallStr, 10) || 0;
-
-        if (ovWhole >= 20 || currentWkts >= 10) return m;
-
-        const outcomes: { runs: number; label: string; kind: 'dot' | 'run' | 'boundary'; comment: string; prefix?: string }[] = [
-          { runs: 1, label: '1', kind: 'run', comment: 'Driven firmly into the gap at long-on for a brisk single.' },
-          { runs: 4, label: '4', kind: 'boundary', prefix: 'FOUR!', comment: 'Timed exquisitely past backward point, racing to the fence!' },
-          { runs: 0, label: '0', kind: 'dot', comment: 'Sharp yorker on middle stump, dug out back to the bowler.' },
-          { runs: 2, label: '2', kind: 'run', comment: 'Tucked away behind square leg, good hustle for two runs.' },
-          { runs: 6, label: '6', kind: 'boundary', prefix: 'SIX!', comment: 'High and handsome over deep extra cover for a maximum!' },
-        ];
-        const pick = outcomes[(ovWhole * 6 + ovBall + currentRuns) % outcomes.length];
-
-        if (ovBall >= 5) {
-          ovWhole += 1;
-          ovBall = 0;
-        } else {
-          ovBall += 1;
-        }
-        if (ovBall === 0 && ovWhole === 15 && m.teamBOvers === '15.0') {
-          ovWhole = 15;
-          ovBall = 1;
-        }
-
-        const nextRuns = currentRuns + pick.runs;
-        const nextOvers = `${ovWhole}.${ovBall}`;
-        const ballsBowled = ovWhole * 6 + ovBall;
-        const ballsRemaining = Math.max(0, 120 - ballsBowled);
-        const target = (parseInt((m.teamAScore || '190/0').split('/')[0], 10) || 189) + 1;
-        const runsNeeded = Math.max(0, target - nextRuns);
-        const nextCrr = ballsBowled > 0 ? ((nextRuns / ballsBowled) * 6).toFixed(2) : '0.00';
-        const nextRrr = ballsRemaining > 0 ? ((runsNeeded / ballsRemaining) * 6).toFixed(2) : '0.00';
-        const shortTeam = m.teamBName.split(' ').slice(-1)[0];
-
-        const nextBalls =
-          ovBall === 1
-            ? [{ label: pick.label, kind: pick.kind }]
-            : [...(m.thisOverBalls || []).slice(-5), { label: pick.label, kind: pick.kind }];
-
-        const updatedInnings = m.innings.map((inn, idx) => {
-          if (idx !== 0) return inn;
-          const updatedBatters = inn.batters.map((b, bIdx) =>
-            bIdx === 0 && b.notOut
-              ? {
-                  ...b,
-                  runs: b.runs + pick.runs,
-                  balls: b.balls + 1,
-                  fours: pick.runs === 4 ? b.fours + 1 : b.fours,
-                  sixes: pick.runs === 6 ? b.sixes + 1 : b.sixes,
-                  sr: (((b.runs + pick.runs) / (b.balls + 1)) * 100).toFixed(1),
-                }
-              : b
-          );
-          return {
-            ...inn,
-            scoreLabel: `${nextRuns}/${currentWkts}`,
-            oversLabel: `${nextOvers} ov`,
-            runRate: nextCrr,
-            batters: updatedBatters,
-          };
-        });
-
-        return {
-          ...m,
-          teamBScore: `${nextRuns}/${currentWkts}`,
-          teamBOvers: nextOvers,
-          crr: nextCrr,
-          rrr: nextRrr,
-          statusText:
-            runsNeeded === 0
-              ? `${m.teamBName} won by ${10 - currentWkts} wickets`
-              : `${shortTeam} need ${runsNeeded} runs in ${ballsRemaining} balls`,
-          status: (runsNeeded === 0 ? 'completed' : 'live') as Match['status'],
-          thisOverTitle: `This over (${ovBall === 0 ? ovWhole : ovWhole + 1}${ovWhole === 15 ? 'th' : 'th'})`,
-          thisOverBalls: nextBalls,
-          recentCommentary: [
-            {
-              overBall: nextOvers,
-              symbol: pick.label,
-              kind: pick.kind,
-              boldPrefix: pick.prefix,
-              text: pick.comment,
-            },
-            ...m.recentCommentary.slice(0, 8),
-          ],
-          innings: updatedInnings,
-        };
-      });
-
-      fetch('/api/public/matches', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matches: next }),
-      }).catch(() => {
-        // Ignore network errors when backend is offline
-      });
-
-      return next;
-    });
-  };
-
   return (
     <AppContext.Provider
       value={{
@@ -628,7 +517,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addRecentSearch,
         clearRecentSearches,
         markAllNotificationsRead,
-        simulateNextBall,
         refreshMatches,
       }}
     >

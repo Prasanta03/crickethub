@@ -13,7 +13,7 @@ const TABS: { key: MatchCentreTab; label: string }[] = [
 ];
 
 export const MatchCentreScreen: React.FC = () => {
-  const { route, matches, prefs, toggleDarkMode, goBack, navigate, openPlayer, openTournament, simulateNextBall } =
+  const { route, matches, prefs, toggleDarkMode, goBack, navigate, openPlayer, openTournament } =
     useApp();
 
   const match = matches.find((m) => m.id === route.matchId) || matches[0];
@@ -215,15 +215,6 @@ export const MatchCentreScreen: React.FC = () => {
                       <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         CRR {match.crr} • RRR {match.rrr}
                       </span>
-                    )}
-                    {isLive && (
-                      <button
-                        type="button"
-                        onClick={() => simulateNextBall(match.id)}
-                        className="px-2.5 py-1 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-body text-label-sm hover:opacity-90 cursor-pointer"
-                      >
-                        + Next ball
-                      </button>
                     )}
                   </div>
                 </div>
