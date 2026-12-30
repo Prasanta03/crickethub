@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma.js';
 import type { BallEvent, MatchRecord } from '../types/index.js';
 import { mapAdminMatchToPublic } from '../utils/matchMapper.js';
+import { publishMatchUpdate } from '../utils/realtime.js';
 
 export interface RecordBallInput {
   runs: number;
@@ -186,7 +187,7 @@ export async function recordBallEvent(matchId: string, input: RecordBallInput): 
     inn.thisOverBalls = [];
   }
 
-  await prisma.$transaction(async (tx) => {
+  const pub = await prisma.$transaction(async (tx) => {
     await tx.matchRecord.update({
       where: { id: matchId },
       data: {
@@ -194,24 +195,27 @@ export async function recordBallEvent(matchId: string, input: RecordBallInput): 
         innings2Json: JSON.stringify(inn),
       },
     });
-    const pub = mapAdminMatchToPublic(m);
+    const mapped = mapAdminMatchToPublic(m);
     await tx.publicMatch.upsert({
-      where: { id: pub.id },
+      where: { id: mapped.id },
       create: {
-        id: pub.id,
-        tournamentId: pub.tournamentId,
-        status: pub.status,
-        shortTitle: pub.shortTitle,
-        payloadJson: JSON.stringify(pub),
+        id: mapped.id,
+        tournamentId: mapped.tournamentId,
+        status: mapped.status,
+        shortTitle: mapped.shortTitle,
+        payloadJson: JSON.stringify(mapped),
       },
       update: {
-        tournamentId: pub.tournamentId,
-        status: pub.status,
-        shortTitle: pub.shortTitle,
-        payloadJson: JSON.stringify(pub),
+        tournamentId: mapped.tournamentId,
+        status: mapped.status,
+        shortTitle: mapped.shortTitle,
+        payloadJson: JSON.stringify(mapped),
       },
     });
+    return mapped;
   });
+
+  await publishMatchUpdate(pub);
 
   return m;
 }
@@ -282,29 +286,32 @@ export async function undoLastBallEvent(matchId: string): Promise<MatchRecord | 
     };
   });
 
-  await prisma.$transaction(async (tx) => {
+  const pub = await prisma.$transaction(async (tx) => {
     await tx.matchRecord.update({
       where: { id: matchId },
       data: { innings2Json: JSON.stringify(inn) },
     });
-    const pub = mapAdminMatchToPublic(m);
+    const mapped = mapAdminMatchToPublic(m);
     await tx.publicMatch.upsert({
-      where: { id: pub.id },
+      where: { id: mapped.id },
       create: {
-        id: pub.id,
-        tournamentId: pub.tournamentId,
-        status: pub.status,
-        shortTitle: pub.shortTitle,
-        payloadJson: JSON.stringify(pub),
+        id: mapped.id,
+        tournamentId: mapped.tournamentId,
+        status: mapped.status,
+        shortTitle: mapped.shortTitle,
+        payloadJson: JSON.stringify(mapped),
       },
       update: {
-        tournamentId: pub.tournamentId,
-        status: pub.status,
-        shortTitle: pub.shortTitle,
-        payloadJson: JSON.stringify(pub),
+        tournamentId: mapped.tournamentId,
+        status: mapped.status,
+        shortTitle: mapped.shortTitle,
+        payloadJson: JSON.stringify(mapped),
       },
     });
+    return mapped;
   });
+
+  await publishMatchUpdate(pub);
 
   return m;
 }

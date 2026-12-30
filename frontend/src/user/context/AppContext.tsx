@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import Pusher from 'pusher-js';
 import { INITIAL_MATCHES, INITIAL_NOTIFICATIONS } from '../data/cricketData';
 import { pathToUserRoute, userRouteToPath, type UserRouteState } from '../routes';
 import {
@@ -228,60 +229,91 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
-    (async () => {
+    const refreshLeaderboards = async () => {
+      try {
+        const lbRes = await fetch('/api/public/leaderboards');
+        if (!active || !lbRes.ok) return;
+        const lbd = (await lbRes.json()) as Partial<PublicLeaderboards>;
+        setLiveLeaderboards({
+          orangeCap: Array.isArray(lbd.orangeCap) ? lbd.orangeCap : [],
+          purpleCap: Array.isArray(lbd.purpleCap) ? lbd.purpleCap : [],
+        });
+      } catch {
+        // Ignore network errors
+      }
+    };
+
+    const fetchPublicMatches = async () => {
       try {
         const res = await fetch('/api/public/matches');
-        if (!res.ok) throw new Error('Failed to load public matches');
-        const data = (await res.json()) as { initialized: boolean; matches: Match[] };
+        if (!res.ok) return;
+        const data = (await res.json()) as { initialized?: boolean; matches?: Match[] };
         if (!active) return;
-        if (data.initialized && data.matches.length > 0) {
+        if (data.initialized && Array.isArray(data.matches) && data.matches.length > 0) {
           setMatches(data.matches);
         } else {
           setMatches([]);
         }
       } catch {
-        // Backend offline: continue using local INITIAL_MATCHES
+        // Ignore network errors
       }
+    };
+
+    (async () => {
+      await fetchPublicMatches();
       await refreshDirectory();
     })();
 
-    let eventSource: EventSource | null = null;
-    try {
-      eventSource = new EventSource('/api/stream');
-      eventSource.addEventListener('public:matches', (event) => {
-        try {
-          const updated = JSON.parse((event as MessageEvent).data) as Match[];
-          if (Array.isArray(updated) && updated.length > 0) {
-            setMatches(updated);
+    const pusherKey = import.meta.env.VITE_PUSHER_KEY as string | undefined;
+    const pusherCluster = (import.meta.env.VITE_PUSHER_CLUSTER as string | undefined) || 'ap2';
+
+    if (pusherKey) {
+      const pusher = new Pusher(pusherKey, { cluster: pusherCluster });
+      const channel = pusher.subscribe('cricarena-live');
+
+      channel.bind('match-updated', (payload: { match?: Match; matchId?: string; status?: string }) => {
+        if (!active) return;
+        if (payload?.match) {
+          const updated = payload.match;
+          setMatches((prev) =>
+            prev.some((m) => m.id === updated.id) ? prev.map((m) => (m.id === updated.id ? updated : m)) : [updated, ...prev],
+          );
+          if (updated.status === 'completed') {
+            void refreshLeaderboards();
           }
-          void refreshDirectory();
-        } catch {
-          // Ignore malformed SSE payload
+        } else {
+          void fetchPublicMatches();
+          if (payload?.status === 'completed') {
+            void refreshLeaderboards();
+          }
         }
       });
-    } catch {
-      // Ignore SSE errors when offline
+
+      const handleFocus = () => {
+        if (document.visibilityState === 'visible') {
+          void fetchPublicMatches();
+        }
+      };
+      window.addEventListener('focus', handleFocus);
+
+      return () => {
+        active = false;
+        window.removeEventListener('focus', handleFocus);
+        channel.unbind_all();
+        pusher.unsubscribe('cricarena-live');
+        pusher.disconnect();
+      };
     }
 
+    // Fallback when Pusher is not configured: poll matches only while tab is visible
     const pollTimer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      fetch('/api/public/matches')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { initialized?: boolean; matches?: Match[] } | null) => {
-          if (active && data?.initialized && Array.isArray(data.matches) && data.matches.length > 0) {
-            setMatches(data.matches);
-          }
-        })
-        .catch(() => {
-          // Ignore transient polling errors
-        });
-      void refreshDirectory();
-    }, 5000);
+      void fetchPublicMatches();
+    }, 15000);
 
     return () => {
       active = false;
       window.clearInterval(pollTimer);
-      eventSource?.close();
     };
   }, []);
 

@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma.js';
 import type { AdminPersistedState, MatchRecord } from '../types/index.js';
 import { mapAdminMatchToPublic } from '../utils/matchMapper.js';
+import { publishMatchUpdate } from '../utils/realtime.js';
 
 interface RawTournament {
   id: string;
@@ -386,7 +387,7 @@ export async function updateAdminMatch(matchId: string, m: MatchRecord): Promise
   const config = await prisma.adminConfig.findUnique({ where: { id: 'singleton' } });
   if (!config || !config.initialized) return null;
 
-  await prisma.$transaction(async (tx) => {
+  const pub = await prisma.$transaction(async (tx) => {
     await tx.matchRecord.upsert({
       where: { id: matchId },
       create: {
@@ -428,27 +429,30 @@ export async function updateAdminMatch(matchId: string, m: MatchRecord): Promise
       where: { teamId: { in: [m.teamAId, m.teamBId] } },
       orderBy: { sortOrder: 'asc' },
     });
-    const pub = mapAdminMatchToPublic(m, {
+    const mapped = mapAdminMatchToPublic(m, {
       teamA: teamPlayers.filter((p) => p.teamId === m.teamAId),
       teamB: teamPlayers.filter((p) => p.teamId === m.teamBId),
     });
     await tx.publicMatch.upsert({
-      where: { id: pub.id },
+      where: { id: mapped.id },
       create: {
-        id: pub.id,
-        tournamentId: pub.tournamentId,
-        status: pub.status,
-        shortTitle: pub.shortTitle,
-        payloadJson: JSON.stringify(pub),
+        id: mapped.id,
+        tournamentId: mapped.tournamentId,
+        status: mapped.status,
+        shortTitle: mapped.shortTitle,
+        payloadJson: JSON.stringify(mapped),
       },
       update: {
-        tournamentId: pub.tournamentId,
-        status: pub.status,
-        shortTitle: pub.shortTitle,
-        payloadJson: JSON.stringify(pub),
+        tournamentId: mapped.tournamentId,
+        status: mapped.status,
+        shortTitle: mapped.shortTitle,
+        payloadJson: JSON.stringify(mapped),
       },
     });
+    return mapped;
   });
+
+  await publishMatchUpdate(pub);
 
   const state = await getAdminState();
   return state?.matches ?? null;
