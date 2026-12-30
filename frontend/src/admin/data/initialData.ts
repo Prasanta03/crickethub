@@ -640,6 +640,11 @@ export const INITIAL_SCHEDULE_CONFIG: ScheduleConfigState = {
   drawMode: 'manual',
   semifinalDate: '2027-03-02',
   finalDate: '2027-03-05',
+  groupingMode: 'none',
+  roundsPerPair: 1,
+  knockoutStage: 'semifinals',
+  quarterfinalDate: '2027-02-28',
+  formatPrompt: '',
 };
 
 export const INITIAL_FIXTURES: ScheduledFixture[] = [

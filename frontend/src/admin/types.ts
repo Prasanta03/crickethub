@@ -198,6 +198,9 @@ export interface MatchRecord {
   summaryNote: string;
 }
 
+export type GroupingMode = 'none' | 'two-groups';
+export type KnockoutStageOption = 'none' | 'final-only' | 'semifinals' | 'quarterfinals';
+
 export interface ScheduleConfigState {
   startDate: string;
   endDate: string;
@@ -208,4 +211,9 @@ export interface ScheduleConfigState {
   drawMode: 'random' | 'manual';
   semifinalDate: string;
   finalDate: string;
+  groupingMode?: GroupingMode;
+  roundsPerPair?: 1 | 2;
+  knockoutStage?: KnockoutStageOption;
+  quarterfinalDate?: string;
+  formatPrompt?: string;
 }
