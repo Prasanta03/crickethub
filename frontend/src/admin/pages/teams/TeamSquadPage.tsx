@@ -24,6 +24,8 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
   const [role, setRole] = useState<PlayerRole>('Batter');
   const [battingStyle, setBattingStyle] = useState<BattingStyle>('Right-hand bat');
   const [bowlingStyle, setBowlingStyle] = useState('Right-arm offbreak');
+  const [isCaptain, setIsCaptain] = useState(false);
+  const [isViceCaptain, setIsViceCaptain] = useState(false);
 
   // Existing Player & Bulk Upload modals
   const [existingOpen, setExistingOpen] = useState(false);
@@ -39,6 +41,8 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
     setRole('Batter');
     setBattingStyle('Right-hand bat');
     setBowlingStyle('Right-arm offbreak');
+    setIsCaptain(false);
+    setIsViceCaptain(false);
     setModalOpen(true);
   };
 
@@ -49,7 +53,41 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
     setRole(p.role);
     setBattingStyle(p.battingStyle);
     setBowlingStyle(p.bowlingStyle === '—' ? 'None' : p.bowlingStyle);
+    setIsCaptain(Boolean(p.isCaptain));
+    setIsViceCaptain(Boolean(p.isViceCaptain));
     setModalOpen(true);
+  };
+
+  const toggleCaptain = (p: Player) => {
+    const nextCap = !p.isCaptain;
+    if (nextCap) {
+      teamPlayers.forEach((other) => {
+        if (other.id !== p.id && other.isCaptain) {
+          updatePlayer(other.id, { isCaptain: false });
+        }
+      });
+      updatePlayer(p.id, { isCaptain: true, isViceCaptain: false });
+    } else {
+      updatePlayer(p.id, { isCaptain: false });
+    }
+  };
+
+  const toggleViceCaptain = (p: Player) => {
+    const nextVc = !p.isViceCaptain;
+    if (nextVc) {
+      teamPlayers.forEach((other) => {
+        if (other.id !== p.id && other.isViceCaptain) {
+          updatePlayer(other.id, { isViceCaptain: false });
+        }
+      });
+      updatePlayer(p.id, { isViceCaptain: true, isCaptain: false });
+    } else {
+      updatePlayer(p.id, { isViceCaptain: false });
+    }
+  };
+
+  const toggleWicketKeeper = (p: Player) => {
+    updatePlayer(p.id, { role: p.role === 'Wicket-keeper' ? 'Batter' : 'Wicket-keeper' });
   };
 
   const jerseyNumParsed = parseInt(jerseyNumber.trim(), 10);
@@ -72,23 +110,44 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
     if (!playerName.trim() || duplicateJerseyPlayer || Number.isNaN(jerseyNumParsed)) return;
 
     const finalBowling = bowlingStyle === 'None' ? '—' : bowlingStyle;
+    const trimmedName = playerName.trim();
+
+    if (isCaptain) {
+      teamPlayers.forEach((other) => {
+        if (other.id !== editingPlayer?.id && other.isCaptain) {
+          updatePlayer(other.id, { isCaptain: false });
+        }
+      });
+    }
+
+    if (isViceCaptain) {
+      teamPlayers.forEach((other) => {
+        if (other.id !== editingPlayer?.id && other.isViceCaptain) {
+          updatePlayer(other.id, { isViceCaptain: false });
+        }
+      });
+    }
 
     if (editingPlayer) {
       updatePlayer(editingPlayer.id, {
-        name: playerName.trim(),
+        name: trimmedName,
         jersey: jerseyNumParsed,
         role,
         battingStyle,
         bowlingStyle: finalBowling,
+        isCaptain,
+        isViceCaptain: isCaptain ? false : isViceCaptain,
       });
     } else {
       addPlayer({
-        name: playerName.trim(),
+        name: trimmedName,
         jersey: jerseyNumParsed,
         role,
         battingStyle,
         bowlingStyle: finalBowling,
         teamId: team.id,
+        isCaptain,
+        isViceCaptain: isCaptain ? false : isViceCaptain,
         avg: 28.0,
       });
     }
@@ -289,7 +348,43 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
                   <span className="font-body text-body-md text-on-surface-variant">{p.bowlingStyle}</span>
                 </td>
                 <td className="px-5 py-3.5 text-right">
-                  <div className="inline-flex items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                    <button
+                      type="button"
+                      onClick={() => toggleCaptain(p)}
+                      title={p.isCaptain ? 'Remove Captain' : 'Set as Captain'}
+                      className={`px-2 py-1 rounded text-label-sm font-body border cursor-pointer transition-colors ${
+                        p.isCaptain
+                          ? 'bg-primary text-on-primary border-primary'
+                          : 'bg-surface border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
+                      }`}
+                    >
+                      C
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleViceCaptain(p)}
+                      title={p.isViceCaptain ? 'Remove Vice-captain' : 'Set as Vice-captain'}
+                      className={`px-2 py-1 rounded text-label-sm font-body border cursor-pointer transition-colors ${
+                        p.isViceCaptain
+                          ? 'bg-amber-container text-on-amber-container border-amber-highlight'
+                          : 'bg-surface border-outline-variant text-on-surface-variant hover:border-amber-highlight hover:text-on-surface'
+                      }`}
+                    >
+                      VC
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleWicketKeeper(p)}
+                      title={p.role === 'Wicket-keeper' ? 'Unset Wicket-keeper' : 'Set as Wicket-keeper'}
+                      className={`px-2 py-1 rounded text-label-sm font-body border cursor-pointer transition-colors ${
+                        p.role === 'Wicket-keeper'
+                          ? 'bg-primary-container text-on-primary-container border-primary'
+                          : 'bg-surface border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
+                      }`}
+                    >
+                      WK
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(p)}
@@ -455,6 +550,35 @@ export function TeamSquadPage({ teamId }: TeamSquadPageProps) {
                     <option value="None">None</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 pt-1">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isCaptain}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setIsCaptain(checked);
+                      if (checked) setIsViceCaptain(false);
+                    }}
+                    className="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary"
+                  />
+                  <span className="font-body text-label-md text-on-surface">Captain (C)</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isViceCaptain}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setIsViceCaptain(checked);
+                      if (checked) setIsCaptain(false);
+                    }}
+                    className="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary"
+                  />
+                  <span className="font-body text-label-md text-on-surface">Vice-captain (VC)</span>
+                </label>
               </div>
 
               <footer className="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant">
